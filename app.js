@@ -62,6 +62,7 @@ return { ADMINS, hashPassword, verifyPassword, DUMMY_HASH, checkAdmin, makeSessi
 const store = require('./src/store');
 const content = require('./src/content');
 const contentRoutes = require('./src/content-routes');
+const aromaMap = require('./src/map');
 const ecomail = require('./src/ecomail');
 
 const PORT = process.env.PORT || 3000;
@@ -256,6 +257,26 @@ async function route(req, res) {
 
   // všechno ostatní vyžaduje přihlášení
   if (!s) return p.startsWith('/api/') ? send(res, 401, 'application/json; charset=utf-8', '{"error":"Nepřihlášen"}') : redirect(res, '/login');
+
+  // Mapa se poskytuje až po ověření účtu, nikdy ze statického adresáře.
+  if (p === '/mapa' || p === '/api/mapa/knihovna') {
+    const api = p.startsWith('/api/');
+    const json = (code, obj) => send(res, code, 'application/json; charset=utf-8', JSON.stringify(obj));
+    if (!aromaMap.allowed(s)) return api ? json(403, { error: 'Zakázáno' }) : html(res, views.notFound(s), 404);
+    if (!api && ['GET', 'HEAD'].includes(req.method)) {
+      try { return html(res, await aromaMap.page(s, oils)); }
+      catch (e) { console.error('MAP_LIBRARY_ERROR', e); return html(res, views.errorPage(s, 'Knihovnu se nepodařilo načíst. Zkus to znovu.'), 503); }
+    }
+    if (api && req.method === 'POST') {
+      // Pro zápis z mapy vyžadujeme přímo původ naší stránky, nikoliv jen cookie.
+      if (!req.headers.origin) return json(403, { error: 'Zakázáno' });
+      try {
+        const result = await aromaMap.update(s, form.getAll('id'), form.get('selected'));
+        return result ? json(200, result) : json(400, { error: 'Neplatný výběr' });
+      } catch (e) { console.error('MAP_LIBRARY_WRITE_ERROR', e); return json(503, { error: 'Knihovnu nelze uložit' }); }
+    }
+    return api ? json(405, { error: 'Metoda není povolena' }) : html(res, views.notFound(s), 404);
+  }
 
   // ---------- Přepínač pohledu správce: správce / běžný uživatel ----------
   if (p === '/pohled' && req.method === 'POST') {

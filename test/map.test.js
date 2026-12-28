@@ -1,0 +1,114 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const { randomBytes, scryptSync } = require('node:crypto');
+const map = require('../data/map.json');
+const builtin = require('../data/oils.json');
+
+test('complete map, unique IDs, working internal links, and exact shared oil keys', () => {
+  const sectionIds = [...map.html.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]);
+  for (let i=1;i<=43;i++) assert(sectionIds.includes('t'+i),'body '+i);
+  for (let i=1;i<=62;i++) assert(sectionIds.includes('m'+i),'emotion '+i);
+  assert.equal(sectionIds.filter(id=>/^t\d+$/.test(id)).length,43);
+  assert.equal(sectionIds.filter(id=>/^m\d+$/.test(id)).length,62);
+  assert.equal(sectionIds.filter(id=>/^r_/.test(id)).length,18);
+  assert.equal(Object.keys(map.catalog).length,66);
+  for (const id of Object.keys(map.catalog)) assert(sectionIds.includes(id),id);
+  const ids = [...map.html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(ids.length,new Set(ids).size,'duplicate IDs');
+  for(const [,anchor] of map.html.matchAll(/href="#([^"]+)"/g)) assert(ids.includes(anchor),anchor);
+  assert.deepEqual(Object.values(map.links).sort(),builtin.map(x=>x.id).sort());
+  assert(!map.html.includes('localStorage.setItem(storeKey'));
+});
+
+test('Vercel-mode HTTP, access, shared library, isolation and database failures', async t => {
+  const token = randomBytes(32).toString('hex');
+  const password = randomBytes(20).toString('hex');
+  const db = new Map();
+  let rejectWrites = false;
+  const hash = () => {
+    const salt=randomBytes(16);
+    return salt.toString('hex')+':'+scryptSync(password,salt,64).toString('hex');
+  };
+  db.set('users',new Map(['test_a','test_b'].map(u=>[u,JSON.stringify({hash:hash(),active:true,editor:false})])));
+  const mock = http.createServer(async(req,res)=>{
+    let body=''; for await (const chunk of req) body+=chunk;
+    if(req.headers.authorization!=='Bearer '+token) {res.writeHead(401);return res.end();}
+    const [cmd,coll,field,value]=JSON.parse(body);
+    if(rejectWrites && coll==='library' && cmd==='HSET') {
+      res.writeHead(503,{'Content-Type':'application/json'});return res.end(JSON.stringify({error:'test outage'}));
+    }
+    const bucket=db.get(coll)||new Map();db.set(coll,bucket);
+    let result=null;
+    if(cmd==='HGET') result=bucket.get(field)||null;
+    else if(cmd==='HSET') {bucket.set(field,value);result=1;}
+    else if(cmd==='HGETALL') result=[...bucket].flat();
+    else if(cmd==='HDEL') result=Number(bucket.delete(field));
+    else {res.writeHead(400);return res.end();}
+    res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({result}));
+  });
+  async function listen(server){await new Promise(r=>server.listen(0,'127.0.0.1',r));return 'http://127.0.0.1:'+server.address().port;}
+  const dbUrl=await listen(mock);
+  t.after(()=>mock.close());
+  Object.assign(process.env,{VERCEL:'1',SESSION_SECRET:randomBytes(32).toString('hex'),ADMIN_USERS:'renata',ADMIN_RENATA_PASSWORD:password,UPSTASH_REDIS_REST_URL:dbUrl,UPSTASH_REDIS_REST_TOKEN:token,REGISTRATION_MODE:'off',MAP_ACCESS:'admin',GA_MEASUREMENT_ID:'',ECOMAIL_API_KEY:'',ECOMAIL_LIST_ID:''});
+  const server=http.createServer(require('../app'));
+  const base=await listen(server);t.after(()=>server.close());
+  const get=(route,cookie)=>fetch(base+route,{redirect:'manual',headers:cookie?{Cookie:cookie}:{}});
+  function post(route,cookie,body,origin=base){
+    return fetch(base+route,{method:'POST',redirect:'manual',headers:{Accept:'application/json',...(origin?{Origin:origin}:{}),...(cookie?{Cookie:cookie}:{})},body:new URLSearchParams(body)});
+  }
+  async function login(username) {
+    const r=await post('/login',null,{username,password});assert.equal(r.status,303);
+    const cookie=r.headers.get('set-cookie');assert.match(cookie,/HttpOnly/);assert.match(cookie,/Secure/);return cookie.split(';')[0];
+  }
+  async function state(cookie) {
+    const r=await get('/mapa',cookie);assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');
+    const page=await r.text();
+    return JSON.parse(page.match(/<script type="application\/json" id="map-context">(.*?)<\/script>/s)[1]);
+  }
+  const save=(c,id,selected='1')=>post('/api/mapa/knihovna',c,{id,selected});
+  assert.equal((await get('/mapa')).status,303);
+  assert.equal((await save(null,'o2')).status,401);
+  assert.equal((await get('/data/map.json')).status,303);
+  const admin=await login('renata'),a=await login('test_a'),b=await login('test_b');
+  assert.equal((await get('/mapa',a)).status,404);
+  assert.equal((await save(a,'o2')).status,403);
+  assert.equal((await get('/mapa',admin)).status,200);
+  assert.equal((await get('/mapa',admin+'; viewas=user')).status,404);
+  assert.equal((await get('/data/map.json',admin)).status,404);
+  assert.match(await (await get('/oleje/EO001',admin)).text(),/\/mapa#o2/);
+  process.env.MAP_ACCESS='members';
+  for(const c of [a,b]) assert.deepEqual((await state(c)).selected,[]);
+  for(const route of ['/oleje','/navody','/recepty','/bezpecnost','/knihovna','/ucet','/kontakt']){
+    assert.equal((await get(route,a)).status,200,route);
+  }
+  assert.equal((await post('/api/mapa/knihovna',a,{id:'o2',selected:'1'},'https://example.test')).status,403);
+  assert.equal((await post('/api/mapa/knihovna',a,{id:'o2',selected:'1'},'')).status,403);
+  assert.equal((await save(a,'__proto__')).status,400);
+  assert.equal((await save(a,'o2','unexpected')).status,400);
+  assert.equal((await post('/knihovna/prepni',a,{id:'EO001',ajax:'1'})).status,200);
+  assert.deepEqual((await state(a)).selected,['o2']);
+  assert.deepEqual((await state(b)).selected,[]);
+  assert.equal((await save(a,'oa1')).status,200);
+  assert.match(await (await get('/knihovna',a)).text(),/\/mapa#oa1/);
+  assert.deepEqual(JSON.parse(db.get('library').get('test_a')),['EO001','map:oa1']);
+  assert.equal((await post('/knihovna',a,{oils:'EO001'})).status,303);
+  assert.deepEqual(new Set(JSON.parse(db.get('library').get('test_a'))),new Set(['EO001','map:oa1']));
+  const bulk=await post('/api/mapa/knihovna',a,[['id','o13'],['id','oberg'],['selected','1']]);
+  assert.equal(bulk.status,200);
+  assert.deepEqual(new Set((await bulk.json()).selected),new Set(['o2','oa1','o13','oberg']));
+  assert.equal((await save(a,'o2','0')).status,200);
+  assert(!JSON.parse(db.get('library').get('test_a')).includes('EO001'));
+  assert.equal((await save(b,'o2')).status,200);
+  assert.deepEqual((await state(b)).selected,['o2']);
+  assert(!((await state(a)).selected.includes('o2')));
+  rejectWrites=true;
+  assert.equal((await save(a,'o8')).status,503);
+  assert(!(await state(a)).selected.includes('o8'));
+  rejectWrites=false;
+  assert.equal((await get('/api/mapa/knihovna',a)).status,405);
+  assert.equal((await get('/admin',a)).status,404);
+  assert.equal((await get('/admin',admin)).status,200);
+  assert.equal((await post('/logout',a,{})).status,303);
+});

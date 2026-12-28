@@ -2,16 +2,34 @@
 
 Webová aplikace ReKaJi pro práci s éterickými oleji, připravená pro správu Renátou Šulcovou. Node.js 24, bez externích npm závislostí.
 
+## Nově: Aromaterapeutická mapa ReKaJi
+
+Výchozí projekt je dodaný archiv „pro chat.zip“. Nová záložka Mapa je propojením s aktuálním souborem ReKaJi_Mapa_tela.html (revize 16, 28. 12. 2026), který již obsahuje Mapu těla i celou Emoční mapu. Původní odborné karty, jejich vazby, vyhledávání a bezpečnostní upozornění zůstaly zachované.
+
+- 43 tělesných témat, 62 emočních karet + zkratka Stres, 18 receptů a postupů, 66 profilů rostlin a přípravků.
+- Vstup z rozcestníku a menu, odkazy z katalogu, karet olejů a receptů.
+- Společná osobní knihovna (kolekce Redis `library`). Osm původních katalogových olejů má sdílený identifikátor; dalších 58 profilů může být uloženo pod klíči `map:...` ve stejné knihovně. Recepty mapy se filtrují podle zásob. Záznamy aplikace se nepřepisují a není nutná migrace databáze.
+- Původní samostatná mapa ukládala zásoby do prohlížeče. Pokud máš uložený starý kód RK1, importuj jej v mapě přes Moje domácí aromalékárnička → Mám uložený kód. Výběr se přidá k aktuální knihovně. Žádné automatické přenášení ze zařízení do cizího účtu.
+- `data/map.json` obsahuje verzi mapy a vazby na katalog. Uživatelům se poskytuje až po ověření přihlášení. Interní odborné pracovní podklady zůstaly oddělené a nejsou součástí balíčku.
+- **MAP_ACCESS=admin (výchozí)**: pouze správce, záměrný pracovní náhled před odborným schválením mapy. Po autorské kontrole nastav `MAP_ACCESS=members` v konfiguraci konkrétního nasazení, následně mapu uvidí všichni přihlášení. Placené členství zatím nebylo implementováno. Mapa je určena pro dospělé, není náhradou zdravotní péče.
+- Mapu nezveřejňuj před autorskou a odbornou kontrolou. Nezávislé nové posouzení odborných zdrojů ani účinnosti receptů nebylo součástí programové integrace.
+
+### Kontroly
+
+`npm ci` a `npm test`: automatické testy ověřují původní HTTP smoke test, úplnost karet a vnitřních odkazů, JavaScript mapy v testovacím DOM, vyhledávání, navigaci, kód RK1, bezpečnostní stav hledání, ochranu přístupů, izolaci knihoven dvou účtů, obousměrné sdílení s katalogem a neúspěšný zápis. V režimu VERCEL=1 testy používají lokální simulaci REST Upstash Redis, nikoli produkční účet. Žádné testy neposílají e-maily.
+
+Testy neověřují skutečné nasazení Vercel, živé přihlášení k GitHubu, skutečnou databázi ani provedení BAT pod Windows. V tomto prostředí chybí spustitelné Chromium; zobrazení a interakce v reálném prohlížeči proto ještě vyžadují kontrolu. Git kroky a úplnost ZIPu jsou kontrolovány lokálně.
+
 ## GitHub
 
 Cílový repozitář: https://github.com/ReKaJi123/AromaterapieReKaJi
 
-Doporučená viditelnost repozitáře: **Private**. Kód a výchozí odborný obsah jsou součástí projektu ReKaJi.
+**Před nahráním nastav repozitář jako Private.** Tato verze zahrnuje dosud neveřejnou autorskou Mapu těla a Emoční mapu. Přihlášení do aplikace chrání stránku, ale neobsah veřejného GitHub repozitáře. Vercel může pracovat i se soukromým repozitářem, pokud jeho GitHub aplikace dostane přístup.
 
 1. Rozbal celý ZIP do běžné složky ve Windows.
-2. Pokud repozitář už obsahuje větev `main` (současný stav), spusť přímo z rozbalené složky opravený `git-push.bat`. Vytvoří samostatný klon a přenese do něj soubory ze ZIPu. Pokud se některé liší od GitHubu, vypíše je a zeptá se, zda použít verzi ze ZIPu (A), nebo ponechat verzi z GitHubu a přidat jen nové soubory (N). Před nahráním požádá o potvrzení. Historie GitHubu zůstává zachovaná.
+2. Pokud repozitář už obsahuje větev `main` (současný stav), spusť přímo z rozbalené složky opravený `git-push.bat`. Vytvoří samostatný klon a přenese do něj soubory ze ZIPu. Pokud se některé liší od GitHubu, vypíše je a zeptá se, zda použít verzi ze ZIPu (A), nebo aktualizaci zrušit (N). U této verze se soubory nahrávají společně, aby nevzniklo nefunkční spojení staré aplikace s novými soubory. Před nahráním požádá o potvrzení. Historie GitHubu zůstává zachovaná.
 3. Poté pracuj v nové složce `AromaterapieReKaJi-pracovni` (případně s číselnou příponou), jejíž cestu skript vypíše. Z ní můžeš používat `git-pull.bat` a `git-push.bat`.
-4. `git-setup.bat` je pouze pro dosud prázdný repozitář. Nyní jej nepoužívej. Všechny skripty vyžadují Git pro Windows a přihlášení k účtu s právem zápisu.
+4. `git-setup.bat` je pouze pro dosud prázdný repozitář. Nyní jej nepoužívej. Všechny skripty vyžadují Git pro Windows a přihlášení k účtu s právem zápisu. Push v nové pracovní kopii preferuje účet ReKaJi123; pokud se Git Credential Manager přihlásí pod jiným účtem, ověř správnou identitu v přihlašovacím okně. Skript nemění globální přihlášení ani nepoužívá force-push.
 
 Na GitHub patří pouze vzor `.env.example`. Skutečná hesla, tokeny, lokální databáze a výstupy logů nepatří do historie. Existující produkční databáze není součástí tohoto ZIPu.
 

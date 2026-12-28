@@ -15,7 +15,7 @@ goto verify
 :bootstrap
 echo Tato slozka je rozbaleny ZIP, nikoli pracovni kopie z GitHubu.
 echo Vytvorim bezpecny klon a prenesu do nej soubory ze ZIPu.
-set "FILES=.env.example .gitattributes .github\workflows\test.yml .gitignore README.md app.js data\guides.json data\oils.json data\safety.json git-pull.bat git-push.bat git-setup.bat package-lock.json package.json public\favicon-64.png public\favicon.png public\logo-motyl.png public\style.css server.ts src\content-routes.js src\content.js src\ecomail.js src\store.js src\views.js src\vocative.js test\smoke.test.js"
+set "FILES=.env.example .gitattributes .github\workflows\test.yml .gitignore README.md app.js data\guides.json data\oils.json data\safety.json git-pull.bat git-push.bat git-setup.bat package-lock.json package.json public\favicon-64.png public\favicon.png public\logo-motyl.png public\style.css server.ts src\content-routes.js src\content.js src\ecomail.js src\store.js src\views.js src\vocative.js test\smoke.test.js data\map.json src\map.js test\map.test.js test\map-client.test.js"
 set "MISSING="
 for %%F in (%FILES%) do if not exist "%SOURCE%\%%F" (echo CHYBI: %%F& set "MISSING=1")
 if defined MISSING goto missing
@@ -26,7 +26,7 @@ for %%D in ("%SOURCE%\..\AromaterapieReKaJi-pracovni-%RANDOM%") do set "WORK=%%~
 if exist "%WORK%" goto alternate
 :clone
 echo Pracovni kopie: "%WORK%"
-git clone --branch main --single-branch "%REPO%" "%WORK%" || goto clone_error
+git -c credential.https://github.com.username=ReKaJi123 clone --branch main --single-branch "%REPO%" "%WORK%" || goto clone_error
 rem Nejdriv se zkopiruje vse ze ZIPu. Git pak ukaze, ktere soubory z GitHubu by se zmenily.
 set "COPYFAIL="
 for %%F in (%FILES%) do call :copy_file "%%F"
@@ -39,13 +39,11 @@ echo Tyto soubory se v ZIPu lisi od verze na GitHubu:
 git -C "%WORK%" diff --name-only
 echo.
 echo A = nahrat verzi ze ZIPu (puvodni zustane v historii)
-echo N = ponechat verzi z GitHubu a pridat jen nove soubory
+echo N = zrusit aktualizaci (soubory nove mapy patri k sobe)
 choice /c AN /n /m "Pouzit verzi ze ZIPu? A=ano, N=ne: "
-if errorlevel 2 goto keep_remote
+if errorlevel 2 goto cancelled
 if errorlevel 1 goto verify
 goto cancelled
-:keep_remote
-git -C "%WORK%" checkout -- . || goto git_error
 
 :verify
 set "ORIGIN="
@@ -57,6 +55,9 @@ goto wrong_origin
 set "BRANCH="
 for /f "delims=" %%B in ('git -C "%WORK%" branch --show-current 2^>nul') do set "BRANCH=%%B"
 if /i not "%BRANCH%"=="main" goto wrong_branch
+rem Preferujeme spravny GitHub ucet pouze v teto pracovni kopii.
+rem Skutecne opravneni musi potvrdit Git Credential Manager.
+git -C "%WORK%" config --local credential.https://github.com.username ReKaJi123 || goto git_error
 git -C "%WORK%" status --short --branch || goto git_error
 git -C "%WORK%" add -A || goto git_error
 git -C "%WORK%" diff --cached --stat || goto git_error

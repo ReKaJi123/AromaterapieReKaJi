@@ -211,7 +211,9 @@ module.exports = async function handle({ req, res, p, url, form, s, builtin, bui
       }
       if (isPost) {
         const ids = new Set(all.map(o => o.id));
-        await content.put('library', s.user, [...new Set(form.getAll('oils'))].filter(i => ids.has(i)));
+        const current = (await content.get('library', s.user)) || [];
+        const keep = current.filter(i => !ids.has(i)); // neztratit položky z mapy ani skrytého katalogu
+        await content.put('library', s.user, [...new Set([...keep, ...form.getAll('oils').filter(i => ids.has(i))])]);
         return done(() => redirect(res, '/knihovna?ok=saved'));
       }
     }

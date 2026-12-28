@@ -1,4 +1,5 @@
 const { vocative } = require('./vocative');
+const aromaMap = require('./map');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 
@@ -77,7 +78,7 @@ const layout = (title, body, u) => `<!doctype html>
 </script>
 <link rel="stylesheet" href="/style.css"></head><body>
 <header><div class="bar"><a class="logo" href="/"><img class="brand-mark" src="/logo-motyl.png" alt=""> <span>Aromaterapie <b>ReKaJi</b></span></a>
-${u ? `<nav><a href="/oleje">Oleje</a><a href="/navody">Návody</a><a href="/recepty">Recepty</a><a href="/bezpecnost">Bezpečnost</a><a href="/kontakt">Kontakt</a>
+${u ? `<nav>${aromaMap.allowed(u) ? '<a href="/mapa">Mapa</a>' : ''}<a href="/oleje">Oleje</a><a href="/navody">Návody</a><a href="/recepty">Recepty</a><a href="/bezpecnost">Bezpečnost</a><a href="/kontakt">Kontakt</a>
 <a href="/knihovna">Knihovna</a>
 ${u.role === 'admin' ? '<a href="/admin"><b>Správa</b></a>' : ''}
 <a href="/ucet">Můj účet</a>
@@ -232,6 +233,7 @@ exports.home = (u, oils) => layout('Rozcestník', `
 <h1>Ahoj, ${esc(u.greeting || vocative(u.user))}.</h1>
 <p>Vyber, kam chceš jít.</p></div>
 <section><div class="hub">
+${aromaMap.allowed(u) ? tile('/mapa', '🌿', 'Aromaterapeutická mapa', 'Mapa těla a Emoční mapa') : ''}
 ${tile('/oleje', '🌿', 'Oleje', 'Katalog éterických olejů')}
 ${tile('/recepty', '🧪', 'Recepty', 'Recepty z olejů a jejich použití')}
 ${tile('/navody', '📖', 'Návody', 'Praktické postupy pro každý den')}
@@ -242,6 +244,7 @@ ${tile('/kontakt', '✉️', 'Kontakt', 'Napiš nám')}
 </div></section>`, u);
 
 exports.oils = (u, oils, q, lib, visibility = { oils: [] }, allOils = oils, status = {}) => layout('Katalog olejů', `<div class="page"><h1>Katalog olejů</h1>
+${aromaMap.allowed(u) ? '<p><a class="more" href="/mapa#vune">Procházet rostliny v Aromaterapeutické mapě →</a></p>' : ''}
 <form class="sform" action="/oleje" method="get"><input class="search" name="q" value="${esc(q)}" placeholder="Hledat podle názvu…" aria-label="Hledat olej">
 <button class="btn" style="margin:0">Hledat</button></form>
 ${flash(status.ok, status.err)}<p class="sub">${oils.length} záznamů</p>
@@ -254,6 +257,7 @@ exports.oil = (u, o, lib, status = {}) => {
   const sources = o.sources || [];
   return layout(o.name, `<div class="page"><a class="back" href="/oleje">← Zpět do katalogu</a>
 ${flash(status.ok)}<h1>${esc(o.name)}</h1><p><i>${esc(o.latin || '')}</i></p><span class="tag">${esc(o.aroma || '')}</span>
+${aromaMap.allowed(u) && aromaMap.oilAnchor(o.id) ? '<p><a class="more" href="/mapa#' + aromaMap.oilAnchor(o.id) + '">Otevřít v Aromaterapeutické mapě →</a></p>' : ''}
 ${mayEdit(u, o) ? editBtn('/oleje/' + esc(o.id) + '/upravit', 'Upravit olej') : ''}${edited(o)}
 ${lib ? `<div style="margin:14px 0">${libBtn(o, lib, 'detail', true)}</div>` : ''}
 ${o.custom ? `<p class="minor">Článek přidal(a) ${esc(o.by || '?')}, ${esc((o.created || '').slice(0, 10))}</p>` : ''}
@@ -361,10 +365,14 @@ exports.errorPage = (u, msg) => layout('Chyba', `<div class="page"><h1>Něco se 
 exports.library = (u, oils, selected, ok) => {
   const lib = new Set(selected || []);
   const mine = oils.filter(o => lib.has(o.id));
+  const mapExtras = aromaMap.allowed(u) ? aromaMap.extras(selected || [], oils) : [];
+  const total = mine.length + mapExtras.length;
   return layout('Moje knihovna', `<div class="page"><h1>Moje knihovna olejů</h1>
-<p class="sub">${mine.length} ${mine.length === 1 ? 'olej' : mine.length >= 2 && mine.length <= 4 ? 'oleje' : 'olejů'} v knihovně. Klikni na olej pro jeho detail.</p>
+<p class="sub">${total} ${total === 1 ? 'položka' : total >= 2 && total <= 4 ? 'položky' : 'položek'} v knihovně. Klikni pro detail.</p>
+${aromaMap.allowed(u) ? '<p><a class="btn" href="/mapa#moje">Moje aromalékárnička v mapě</a></p>' : ''}
 ${flash(ok)}
-<div class="grid">${mine.map(o => oilCard(o, lib)).join('') || `<div class="card box"><h3>Knihovna je zatím prázdná</h3><p>Přidej si oleje z katalogu a zobrazí se tady.</p><a class="btn" href="/oleje" style="display:inline-block;text-decoration:none;margin:0">Přejít do katalogu olejů</a></div>`}</div>
+<div class="grid">${mine.map(o => oilCard(o, lib)).join('') || (mapExtras.length ? '' : `<div class="card box"><h3>Knihovna je zatím prázdná</h3><p>Přidej si oleje z katalogu a zobrazí se tady.</p><a class="btn" href="/oleje" style="display:inline-block;text-decoration:none;margin:0">Přejít do katalogu olejů</a></div>`)}</div>
+${mapExtras.length ? `<h2>Další položky z mapy</h2><div class="grid">${mapExtras.map(o => `<div class="card content-card"><h3>${esc(o.name)}</h3><p><i>${esc(o.latin)}</i></p><a class="more" href="/mapa#${esc(o.id)}">Detail a výběr v mapě →</a></div>`).join('')}</div>` : ''}
 </div>`, u);
 };
 
@@ -374,6 +382,7 @@ const badge = r => r.missing == null ? '' : r.missing.length === 0
   : `<span class="badge warn">Chybí: ${r.missing.length}</span>`;
 
 exports.recipes = (u, recipes, oilMap, allOils, o) => layout('Recepty', `<div class="page"><h1>Recepty</h1>
+${aromaMap.allowed(u) ? '<p><a class="more" href="/mapa#recepty">Recepty a postupy z Aromaterapeutické mapy →</a></p>' : ''}
 <p class="sub">Recepty z éterických olejů a způsob jejich použití.</p>
 ${flash(o.ok, o.err)}
 <form class="sform" method="get" action="/recepty">
