@@ -85,6 +85,15 @@ test('Vercel-mode HTTP, access, shared library, isolation and database failures'
     const markup=await home.text();
     assert.match(markup,/<a href="\/mapa">Mapa EO<\/a>/);
     assert.match(markup,/<h3>Mapa EO<\/h3>/);
+    const header = markup.match(/<header>[\s\S]*?<\/header>/)[0];
+    const nav = header.match(/<nav[^>]*>[\s\S]*?<\/nav>/)[0];
+    const expected = ['/oleje','/navody','/recepty','/mapa','/knihovna','/bezpecnost','/kontakt'];
+    assert.deepEqual([...nav.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]).slice(0,7),expected);
+    const top = header.match(/<div class="header-top">[\s\S]*?<nav/)[0];
+    assert.match(top,/<div class="header-actions">[\s\S]*?class="news-banner"[\s\S]*?id="theme-toggle"/);
+    assert.equal((header.match(/class="news-banner"/g)||[]).length,1);
+    const hub = markup.match(/<div class="hub">[\s\S]*?<\/div><\/section>/)[0];
+    assert.deepEqual([...hub.matchAll(/class="card tile" href="([^"]+)"/g)].map(m=>m[1]).slice(0,7),expected);
     assert.deepEqual((await state(c)).selected,[]);
     const page=await (await get('/mapa',c)).text();
     assert.match(page,/Mapa EO · Domů/);

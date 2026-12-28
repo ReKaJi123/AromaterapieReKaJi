@@ -77,15 +77,17 @@ const layout = (title, body, u) => `<!doctype html>
 })();
 </script>
 <link rel="stylesheet" href="/style.css"></head><body>
-<header><div class="bar"><a class="logo" href="/"><img class="brand-mark" src="/logo-motyl.png" alt=""> <span>Aromaterapie <b>ReKaJi</b></span></a>
-${u ? `<nav>${aromaMap.allowed(u) ? '<a href="/mapa">Mapa EO</a>' : ''}<a href="/oleje">Oleje</a><a href="/navody">Návody</a><a href="/recepty">Recepty</a><a href="/bezpecnost">Bezpečnost</a><a href="/kontakt">Kontakt</a>
-<a href="/knihovna">Knihovna</a>
+<header><div class="bar"><div class="header-top"><a class="logo" href="/"><img class="brand-mark" src="/logo-motyl.png" alt=""> <span>Aromaterapie <b>ReKaJi</b></span></a>
+<div class="header-actions">
+<a class="news-banner" href="https://rekaji.cz/aktualne/" target="_blank" rel="noopener noreferrer" aria-label="Aktuálně na webu ReKaJi (nová karta)">Aktuálně <span aria-hidden="true">↗</span></a>
+<button type="button" class="theme-btn" id="theme-toggle" aria-label="Přepnout světlý a tmavý režim" title="Světlý / tmavý režim">🌓</button>
+</div></div>
+ ${u ? `<nav aria-label="Hlavní navigace"><a href="/oleje">Oleje</a><a href="/navody">Návody</a><a href="/recepty">Recepty</a>${aromaMap.allowed(u) ? '<a href="/mapa">Mapa EO</a>' : ''}<a href="/knihovna">Knihovna</a><a href="/bezpecnost">Bezpečnost</a><a href="/kontakt">Kontakt</a>
 ${u.role === 'admin' ? '<a href="/admin"><b>Správa</b></a>' : ''}
 <a href="/ucet">Můj účet</a>
 ${u.realAdmin ? `<form method="post" action="/pohled" class="inl"><input type="hidden" name="mode" value="${u.previewing ? 'admin' : 'user'}"><button class="viewbtn${u.previewing ? ' on' : ''}" title="Přepnout pohled na web, zůstaneš přihlášený/á jako ${esc(u.user)}">${u.previewing ? '↩ Zpět na správce' : '👁 Zobrazit jako uživatel'}</button></form>` : ''}
 <form method="post" action="/logout" class="inl"><span class="who">${esc(u.user)}</span> <button class="linkbtn">Odhlásit</button></form></nav>` : ''}
-<a class="news-banner" href="https://rekaji.cz/aktualne/" target="_blank" rel="noopener noreferrer">Aktuálně</a>
-<button type="button" class="theme-btn" id="theme-toggle" aria-label="Přepnout světlý a tmavý režim" title="Světlý / tmavý režim">🌓</button></div></header>
+</div></header>
 ${u && u.previewing ? '<div class="preview-bar">👁 Prohlížíš web jako běžný uživatel – editace a správa jsou skryté. Jsi stále přihlášený/á jako <b>' + esc(u.user) + '</b>.</div>' : ''}
 <main>${body}</main>
 <footer>
@@ -233,14 +235,14 @@ exports.home = (u, oils) => layout('Rozcestník', `
 <h1>Ahoj, ${esc(u.greeting || vocative(u.user))}.</h1>
 <p>Vyber, kam chceš jít.</p></div>
 <section><div class="hub">
-${aromaMap.allowed(u) ? tile('/mapa', '🌿', 'Mapa EO', 'Mapa těla a Emoční mapa') : ''}
-${tile('/oleje', '🌿', 'Oleje', 'Katalog éterických olejů')}
-${tile('/recepty', '🧪', 'Recepty', 'Recepty z olejů a jejich použití')}
+ ${tile('/oleje', '🌿', 'Oleje', 'Katalog éterických olejů')}
 ${tile('/navody', '📖', 'Návody', 'Praktické postupy pro každý den')}
-${tile('/bezpecnost', '🛡️', 'Bezpečnost', 'Zásady bezpečného používání')}
+${tile('/recepty', '🧪', 'Recepty', 'Recepty z olejů a jejich použití')}
+${aromaMap.allowed(u) ? tile('/mapa', '🌿', 'Mapa EO', 'Mapa těla a Emoční mapa') : ''}
 ${tile('/knihovna', '📚', 'Moje knihovna', 'Oleje, které mám doma')}
+${tile('/bezpecnost', '🛡️', 'Bezpečnost', 'Zásady bezpečného používání')}
+ ${tile('/kontakt', '✉️', 'Kontakt', 'Napiš nám')}
 ${u.role === 'admin' ? tile('/admin', '⚙️', 'Správa', 'Uživatelé a oprávnění') : ''}
-${tile('/kontakt', '✉️', 'Kontakt', 'Napiš nám')}
 </div></section>`, u);
 
 exports.oils = (u, oils, q, lib, visibility = { oils: [] }, allOils = oils, status = {}) => layout('Katalog olejů', `<div class="page"><h1>Katalog olejů</h1>
