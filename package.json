@@ -1,0 +1,21 @@
+{
+  "name": "aromaterapie-rekaji",
+  "version": "1.0.0",
+  "description": "Aplikace Aromaterapie ReKaJi (Node.js)",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node --env-file=.env app.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ReKaJi123/AromaterapieReKaJi.git"
+  },
+  "homepage": "https://github.com/ReKaJi123/AromaterapieReKaJi"
+}
