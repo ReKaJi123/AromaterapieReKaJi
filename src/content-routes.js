@@ -1,10 +1,11 @@
 'use strict';
 const content = require('./content');
 const views = require('./views');
+const catalog = require('./catalog');
 
 const APPS = ['Difuzér', 'Inhalace', 'Koupel', 'Masáž', 'Domácnost', 'Jiné'];
 const OK = { oil_added: 'Olej byl přidán do katalogu.', oil_deleted: 'Olej byl smazán.', r_added: 'Recept byl přidán.', r_deleted: 'Recept byl smazán.', saved: 'Knihovna byla uložena.', shown: 'Obsah byl znovu zobrazen.', hidden: 'Obsah byl skryt.', guide_deleted: 'Návod byl odstraněn.', guide_added: 'Návod byl přidán.', safety_added: 'Blok byl přidán.', safety_deleted: 'Blok byl odstraněn.', edited: 'Změny byly uloženy.', reset: 'Obnovena původní verze.' };
-const ERR = { db: 'Uložení do databáze se nepodařilo. Zkus to znovu.', invalid: 'Vyplň povinné údaje (u receptu alespoň jeden olej) a zkontroluj délku textů.', forbidden: 'K této akci nemáš oprávnění.', missing: 'Záznam neexistuje.' };
+const ERR = { used: 'Položka je použitá v receptu. Nejdřív uprav recept, nebo ji skryj.', duplicate: 'Tato položka už existuje. Použij stávající kartu nebo uprav její obsah.', db: 'Uložení do databáze se nepodařilo. Zkus to znovu.', invalid: 'Vyplň povinné údaje (u receptu alespoň jeden olej) a zkontroluj délku textů.', forbidden: 'K této akci nemáš oprávnění.', missing: 'Záznam neexistuje.' };
 
 const clip = (v, max) => String(v || '').trim().slice(0, max);
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -86,6 +87,7 @@ module.exports = async function handle({ req, res, p, url, form, s, builtin, bui
       if (!s.canEdit) return notFound();
       const f = oilFields(form);
       if (!oilValid(f)) return done(() => redirect(res, '/oleje?err=invalid'));
+      if ((await content.allOils(builtin,true)).some(o=>catalog.norm(o.name)===catalog.norm(f.name)||(o.aliases||[]).some(a=>catalog.norm(a)===catalog.norm(f.name)))) return done(()=>redirect(res,'/oleje?err=duplicate'));
       const o = { id: newId('u'), custom: true, by: s.user, created: new Date().toISOString(), ...f };
       await content.put('oils', o.id, o); return done(() => redirect(res, '/oleje?ok=oil_added'));
     }
@@ -93,6 +95,7 @@ module.exports = async function handle({ req, res, p, url, form, s, builtin, bui
       if (!s.canEdit) return notFound();
       const id = clip(form.get('id'), 40); const o = (await content.values('oils')).find(x => x.id === id);
       if (!o || (s.role !== 'admin' && o.by !== s.user)) return done(() => redirect(res, '/oleje?err=forbidden'));
+      if ((await content.allRecipes()).some(r=>r.oils.some(x=>x.id===id))) return done(()=>redirect(res,'/oleje?err=used'));
       await content.del('oils', id); return done(() => redirect(res, '/oleje?ok=oil_deleted'));
     }
 
@@ -110,6 +113,7 @@ module.exports = async function handle({ req, res, p, url, form, s, builtin, bui
       }
       const f = oilFields(form, o.iconImg);
       if (!oilValid(f)) return done(() => html(res, views.oilEdit(s, { ...o, ...f }, { err: ERR.invalid }), 400));
+      if (catalog.norm(f.name)!==catalog.norm(o.name)&&(await content.allOils(builtin,true)).some(x=>x.id!==o.id&&(catalog.norm(x.name)===catalog.norm(f.name)||(x.aliases||[]).some(a=>catalog.norm(a)===catalog.norm(f.name))))) return done(()=>html(res,views.oilEdit(s,{...o,...f},{err:ERR.duplicate}),400));
       const stamp = { updated: new Date().toISOString(), updatedBy: s.user };
       if (o.custom) await content.put('oils', o.id, { ...o, ...f, ...stamp });
       else await content.put('overrides', 'oils:' + o.id, { key: 'oils:' + o.id, data: f, ...stamp });
@@ -188,7 +192,7 @@ module.exports = async function handle({ req, res, p, url, form, s, builtin, bui
       if (!s) return notFound();
       const id = clip(form.get('id'), 40);
       const all = await content.allOils(builtin);
-      if (!all.some(o => o.id === id)) return done(() => redirect(res, '/oleje'));
+      if (!all.some(o => o.id === id)) { if(form.get('ajax')==='1') return done(()=>{res.writeHead(400,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false}));}); return done(() => redirect(res, '/oleje')); }
       const cur = new Set((await content.get('library', s.user)) || []);
       if (cur.has(id)) cur.delete(id); else cur.add(id);
       await content.put('library', s.user, [...cur]);
@@ -226,19 +230,19 @@ module.exports = async function handle({ req, res, p, url, form, s, builtin, bui
       const oilMap = Object.fromEntries(everyOil.map(o => [o.id, { ...o, hiddenOil: hiddenOils.has(o.id) }]));
       const pickable = new Set(all.map(o => o.id));
       let lib = new Set((await content.get('library', s.user)) || []);
-      const withMissing = r => ({ ...r, missing: lib ? r.oils.filter(x => !lib.has(x.id)).map(x => x.id) : null });
+      const withMissing = r => ({ ...r, oils:r.oils.map(x=>({...x,id:catalog.normalizeId(x.id)})), missing: catalog.missing(r,lib,pickable) });
 
       if (p === '/recepty' && isGet) {
-        const text = (q('q') || '').trim().toLowerCase();
+        const text = catalog.norm(q('q'));
         const app = APPS.includes(q('aplikace')) ? q('aplikace') : '';
         const only = !!lib && q('filtr') === 'moje';
         const visibility = await content.visibility();
-        let list = (await content.values('recipes')).map(r => ({ ...withMissing(r), hidden: (visibility.recipes || []).includes(r.id) }));
+        let list = (await content.allRecipes()).map(r => ({ ...withMissing(r), hidden: (visibility.recipes || []).includes(r.id) }));
         list = list.filter(r => (s.canEdit || !r.hidden)
-          && (!text || (r.title + ' ' + r.oils.map(x => (oilMap[x.id] || {}).name || '').join(' ')).toLowerCase().includes(text))
-          && (!app || r.application === app) && (!only || r.missing.length === 0));
+          && (!text || catalog.norm(r.title + ' ' + r.oils.map(x => [oilMap[x.id]?.name,oilMap[x.id]?.latin,...(oilMap[x.id]?.aliases||[])].join(' ')).join(' ')).includes(text))
+          && (!q('olej') || r.oils.some(x=>x.id===q('olej'))) && (!app || r.application === app) && (!only || r.missing.length === 0));
         list.sort((a, b) => Number(a.hidden) - Number(b.hidden));
-        return done(() => html(res, views.recipes(s, list, oilMap, all, { q: q('q') || '', app, only, hasLib: !!lib, apps: APPS, visibility, ok: OK[q('ok')], err: ERR[q('err')] })));
+        return done(() => html(res, views.recipes(s, list, oilMap, all, { q: q('q') || '', app, only, hasLib: !!lib, oil: q('olej') || '', apps: APPS, visibility, ok: OK[q('ok')], err: ERR[q('err')] })));
       }
       // společné čtení polí receptu (přidání i úprava); smí se vybrat jen existující olej z povolené množiny
       const recipeFields = (allowed) => {
@@ -253,6 +257,7 @@ module.exports = async function handle({ req, res, p, url, form, s, builtin, bui
         if (!s.canEdit) return notFound();
         const f = recipeFields(pickable);
         if (!recipeValid(f)) return done(() => redirect(res, '/recepty?err=invalid'));
+        if ((await content.allRecipes()).some(r=>catalog.norm(r.title)===catalog.norm(f.title)&&r.oils.map(x=>x.id).sort().join(',')===f.oils.map(x=>x.id).sort().join(','))) return done(()=>redirect(res,'/recepty?err=duplicate'));
         const r = { id: newId('r'), by: s.user, created: new Date().toISOString(), ...f };
         await content.put('recipes', r.id, r);
         return done(() => redirect(res, '/recepty?ok=r_added'));
@@ -282,10 +287,11 @@ module.exports = async function handle({ req, res, p, url, form, s, builtin, bui
       }
       const m = p.match(/^\/recepty\/(\w+)$/);
       if (m && isGet) {
-        const r = await content.get('recipes', m[1]);
+        const r = (await content.allRecipes()).find(x=>x.id===m[1]);
         if (!r) return notFound();
         const visibility = await content.visibility();
         if (!s.canEdit && (visibility.recipes || []).includes(r.id)) return notFound();
+        if (r.mapAnchor) return done(()=>redirect(res,'/mapa#'+r.mapAnchor));
         const canDelete = s.canEdit && (s.role === 'admin' || r.by === s.user);
         return done(() => html(res, views.recipe(s, withMissing(r), oilMap, canDelete, { ok: OK[q('ok')] })));
       }

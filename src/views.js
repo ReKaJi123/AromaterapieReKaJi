@@ -160,6 +160,7 @@ ${cookieBlock(u)}
       if (!r.ok || !data.ok) throw new Error('library update failed');
       btn.classList.toggle('on', !!data.inLibrary);
       const long = btn.dataset.libraryLong === '1';
+      if (location.pathname === '/knihovna' && !data.inLibrary) { location.reload(); return; }
       btn.textContent = data.inLibrary ? (long ? 'Odebrat z knihovny' : '✔ V knihovně') : (long ? '📚 Přidat do knihovny' : '+ Do knihovny');
     } catch (err) {
       alert('Knihovnu se nepodařilo aktualizovat. Zkus to prosím znovu.');
@@ -216,7 +217,7 @@ ${oilList.map(x => `<label class="chk card"><input type="checkbox" name="oils" v
 <label>Upozornění (ředění, kdo recept nemá používat)<textarea class="search wide" name="note" maxlength="1000">${esc(r.note || '')}</textarea></label>`; };
 const edited = x => x && x.updated ? `<p class="minor">Naposledy upraveno ${esc(String(x.updated).slice(0, 10))}${x.updatedBy ? ' (' + esc(x.updatedBy) + ')' : ''}</p>` : '';
 const oilCard = (o, lib, hidden = false, isAdmin = false, returnTo = '/oleje', canDelete = false, canEditItem = false) => `<div class="card content-card${hidden ? ' is-hidden' : ''}${lib ? ' has-lib' : ''}" id="o-${esc(o.id)}"><div class="ic">${iconHtml(o)}</div><h3>${esc(o.name)}</h3><i>${esc(o.latin)}</i><br>
-<span class="tag">${esc(o.aroma)}</span><br><a class="more" href="/oleje/${esc(o.id)}">Detail →</a>${libBtn(o, lib, 'list')}${canEditItem ? editLink('/oleje/' + esc(o.id) + '/upravit') : ''}${canDelete ? `<form method="post" action="/oleje/delete" onsubmit="return confirm('Opravdu olej odstranit?')"><input type="hidden" name="id" value="${esc(o.id)}"><button class="linkbtn danger">Odstranit olej</button></form>` : ''}${isAdmin ? visibilityControl('oils', o.id, hidden, returnTo) : ''}</div>`;
+<span class="tag">${esc(o.aroma)}</span><br><a class="more" href="${o.mapOnly && !o.edited && !hidden ? '/mapa#'+esc(o.mapAnchor) : '/oleje/'+esc(o.id)}">Detail →</a>${libBtn(o, lib, 'list')}${canEditItem ? editLink('/oleje/' + esc(o.id) + '/upravit') : ''}${canDelete ? `<form method="post" action="/oleje/delete" onsubmit="return confirm('Opravdu olej odstranit?')"><input type="hidden" name="id" value="${esc(o.id)}"><button class="linkbtn danger">Odstranit olej</button></form>` : ''}${isAdmin ? visibilityControl('oils', o.id, hidden, returnTo) : ''}</div>`;
 const nl = t => esc(t || '').replace(/\n/g, '<br>');
 const note = '<p class="note">Obsah slouží ke vzdělávání a nenahrazuje zdravotní péči ani individuální aromaterapeutickou konzultaci.</p>';
 
@@ -245,7 +246,7 @@ ${tile('/bezpecnost', '🛡️', 'Bezpečnost', 'Zásady bezpečného používá
 ${u.role === 'admin' ? tile('/admin', '⚙️', 'Správa', 'Uživatelé a oprávnění') : ''}
 </div></section>`, u);
 
-exports.oils = (u, oils, q, lib, visibility = { oils: [] }, allOils = oils, status = {}) => layout('Katalog olejů', `<div class="page"><h1>Katalog olejů</h1>
+exports.oils = (u, oils, q, lib, visibility = { oils: [] }, allOils = oils, status = {}) => layout('Katalog olejů', `<div class="page"><h1>Katalog olejů</h1><p class="sub">Oleje, rostliny a přípravky z Mapy EO. Označ, co máš doma.</p>
 ${aromaMap.allowed(u) ? '<p><a class="more" href="/mapa#vune">Procházet rostliny v Mapě EO →</a></p>' : ''}
 <form class="sform" action="/oleje" method="get"><input class="search" name="q" value="${esc(q)}" placeholder="Hledat podle názvu…" aria-label="Hledat olej">
 <button class="btn" style="margin:0">Hledat</button></form>
@@ -257,6 +258,7 @@ ${oilFieldsHtml()}<button class="btn" style="margin:0">Přidat olej</button></fo
 exports.oil = (u, o, lib, status = {}) => {
   const rows = [['Použitá část', o.part], ['Získávání', o.method], ['Typické složky', o.constituents]].filter(r => r[1]);
   const sources = o.sources || [];
+  const related=status.recipes||[];
   return layout(o.name, `<div class="page"><a class="back" href="/oleje">← Zpět do katalogu</a>
 ${flash(status.ok)}<h1>${esc(o.name)}</h1><p><i>${esc(o.latin || '')}</i></p><span class="tag">${esc(o.aroma || '')}</span>
 ${aromaMap.allowed(u) && aromaMap.oilAnchor(o.id) ? '<p><a class="more" href="/mapa#' + aromaMap.oilAnchor(o.id) + '">Otevřít v Mapě EO →</a></p>' : ''}
@@ -264,8 +266,8 @@ ${mayEdit(u, o) ? editBtn('/oleje/' + esc(o.id) + '/upravit', 'Upravit olej') : 
 ${lib ? `<div style="margin:14px 0">${libBtn(o, lib, 'detail', true)}</div>` : ''}
 ${o.custom ? `<p class="minor">Článek přidal(a) ${esc(o.by || '?')}, ${esc((o.created || '').slice(0, 10))}</p>` : ''}
 ${rows.length ? `<div class="card box"><h3>Rychlý přehled</h3>${rows.map(r => `<div class="row"><b>${r[0]}</b><span>${esc(r[1])}</span></div>`).join('')}</div>` : ''}
-<div class="card box"><h3>Praktické využití</h3><p>${nl(o.uses)}</p></div>
-<div class="card box"><h3>Bezpečnost</h3><p>${nl(o.warnings)}</p></div>
+${(!o.mapOnly || o.edited) ? `<div class="card box"><h3>Praktické využití</h3><p>${nl(o.uses)}</p></div><div class="card box"><h3>Bezpečnost</h3><p>${nl(o.warnings)}</p></div>` : ''}
+${related.length ? `<div class="card box"><h3>Recepty s touto položkou</h3>${related.map(r=>`<div class="row"><a class="more" href="/recepty/${esc(r.id)}">${esc(r.title)} →</a></div>`).join('')}<a class="more" href="/recepty?olej=${esc(o.id)}">Všechny recepty s touto položkou →</a></div>` : '<p class="minor">Zatím není přiřazený žádný recept.</p>'}
 ${o.article ? `<div class="card box"><h3>Článek</h3><p>${nl(o.article)}</p></div>` : ''}
 ${sources.length ? `<div class="card box"><h3>Odborné zdroje</h3>${sources.map(([n, l]) => `<div class="row"><a href="${esc(l)}" target="_blank" rel="noopener noreferrer">${esc(n)} ↗</a></div>`).join('')}</div>` : ''}
 ${note}</div>`, u);
@@ -367,34 +369,32 @@ exports.errorPage = (u, msg) => layout('Chyba', `<div class="page"><h1>Něco se 
 exports.library = (u, oils, selected, ok) => {
   const lib = new Set(selected || []);
   const mine = oils.filter(o => lib.has(o.id));
-  const mapExtras = aromaMap.allowed(u) ? aromaMap.extras(selected || [], oils) : [];
-  const total = mine.length + mapExtras.length;
+  const total = mine.length;
   return layout('Moje knihovna', `<div class="page"><h1>Moje knihovna olejů</h1>
-<p class="sub">${total} ${total === 1 ? 'položka' : total >= 2 && total <= 4 ? 'položky' : 'položek'} v knihovně. Klikni pro detail.</p>
-${aromaMap.allowed(u) ? '<p><a class="btn" href="/mapa#moje">Moje aromalékárnička v mapě</a></p>' : ''}
+<p class="sub">${total} ${total === 1 ? 'položka' : total >= 2 && total <= 4 ? 'položky' : 'položek'} v knihovně. Výběr je společný s Mapou EO.</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin:18px 0"><a class="btn" href="/oleje">Vybrat oleje v katalogu</a><a class="btn" href="/recepty?filtr=moje">Recepty podle mé knihovny</a><a class="more" href="/mapa#moje">Moje aromalékárnička v mapě →</a></div>
 ${flash(ok)}
-<div class="grid">${mine.map(o => oilCard(o, lib)).join('') || (mapExtras.length ? '' : `<div class="card box"><h3>Knihovna je zatím prázdná</h3><p>Přidej si oleje z katalogu a zobrazí se tady.</p><a class="btn" href="/oleje" style="display:inline-block;text-decoration:none;margin:0">Přejít do katalogu olejů</a></div>`)}</div>
-${mapExtras.length ? `<h2>Další položky z mapy</h2><div class="grid">${mapExtras.map(o => `<div class="card content-card"><h3>${esc(o.name)}</h3><p><i>${esc(o.latin)}</i></p><a class="more" href="/mapa#${esc(o.id)}">Detail a výběr v mapě →</a></div>`).join('')}</div>` : ''}
+<div class="grid">${mine.map(o => oilCard(o, lib)).join('') || '<div class="card box"><h3>Knihovna je zatím prázdná</h3><p>Přidej si oleje z katalogu nebo mapy; poté uvidíš recepty odpovídající tvému výběru.</p></div>'}</div>
 </div>`, u);
 };
 
-const oilName = (map, id) => (map[id] ? map[id].name : '(smazaný olej)');
+const oilName = (map, id) => (map[id] ? map[id].name + (map[id].hiddenOil ? ' (skrytý)' : '') : '(nedostupná položka)');
 const badge = r => r.missing == null ? '' : r.missing.length === 0
-  ? '<span class="badge ok">✔ Mohu vyrobit</span>'
+  ? '<span class="badge ok">✔ Máš všechny potřebné oleje</span>'
   : `<span class="badge warn">Chybí: ${r.missing.length}</span>`;
 
 exports.recipes = (u, recipes, oilMap, allOils, o) => layout('Recepty', `<div class="page"><h1>Recepty</h1>
 ${aromaMap.allowed(u) ? '<p><a class="more" href="/mapa#recepty">Recepty a postupy z Mapy EO →</a></p>' : ''}
-<p class="sub">Recepty z éterických olejů a způsob jejich použití.</p>
+<p class="sub">Recepty z Mapy EO i přidané recepty na jednom místě. Výběr podle knihovny ověřuje označené oleje, ne pomůcky, nosné oleje ani vhodnost použití.</p>
 ${flash(o.ok, o.err)}
-<form class="sform" method="get" action="/recepty">
+<form class="sform" method="get" action="/recepty">${o.oil ? `<input type="hidden" name="olej" value="${esc(o.oil)}"><a class="more" href="/recepty">Zrušit filtr oleje</a>` : ''}
 <input class="search" name="q" value="${esc(o.q)}" placeholder="Hledat recept nebo olej…" aria-label="Hledat recept">
 <select class="search" name="aplikace" style="max-width:200px" aria-label="Aplikace"><option value="">Všechny aplikace</option>${o.apps.map(a => `<option ${a === o.app ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
-${o.hasLib ? `<label class="chk"><input type="checkbox" name="filtr" value="moje" ${o.only ? 'checked' : ''}> Jen co mohu vyrobit z mé knihovny</label>` : ''}
+${o.hasLib ? `<label class="chk"><input type="checkbox" name="filtr" value="moje" ${o.only ? 'checked' : ''}> Jen recepty, na které mám všechny oleje</label>` : ''}
 <button class="btn" style="margin:0">Filtrovat</button></form>
 <p class="sub">${recipes.length} receptů${o.hasLib ? ' · <a href="/knihovna" style="color:var(--green)">Upravit moji knihovnu</a>' : ''}</p>
 <div class="grid">${recipes.map(r => `<div class="card content-card${r.hidden ? ' is-hidden' : ''}"><span class="tag">${esc(r.application)}</span><h3>${esc(r.title)}</h3>
-<p class="minor">${r.oils.map(x => esc(oilName(oilMap, x.id))).join(', ')}</p>${badge(r)}<br><a class="more" href="/recepty/${esc(r.id)}">Otevřít recept →</a>${mayEdit(u, r) ? editLink('/recepty/' + esc(r.id) + '/upravit') : ''}${u.canEdit && (u.role === 'admin' || r.by === u.user) ? `<form method="post" action="/recepty/delete" onsubmit="return confirm('Opravdu recept odstranit?')"><input type="hidden" name="id" value="${esc(r.id)}"><button class="linkbtn danger">Odstranit</button></form>` : ''}${u.canEdit ? visibilityControl('recipes', r.id, !!r.hidden, '/recepty' + (o.q ? '?q=' + encodeURIComponent(o.q) : '')) : ''}</div>`).join('') || '<p>Žádné recepty neodpovídají.</p>'}</div>
+<p class="minor">${r.oils.map(x => oilMap[x.id]&&!oilMap[x.id].hiddenOil ? `<a href="/oleje/${esc(x.id)}">${esc(oilName(oilMap,x.id))}</a>` : esc(oilName(oilMap,x.id))).join(', ')}</p>${r.supplies ? `<p class="minor">Dále: ${esc(r.supplies)}</p>` : ''}${badge(r)}${r.missing?.length ? `<p class="minor">Chybí: ${r.missing.map(id=>esc(oilName(oilMap,id))).join(', ')}</p>` : ''}<br><a class="more" href="/recepty/${esc(r.id)}">Otevřít recept →</a>${!r.mapAnchor && mayEdit(u, r) ? editLink('/recepty/' + esc(r.id) + '/upravit') : ''}${!r.mapAnchor && u.canEdit && (u.role === 'admin' || r.by === u.user) ? `<form method="post" action="/recepty/delete" onsubmit="return confirm('Opravdu recept odstranit?')"><input type="hidden" name="id" value="${esc(r.id)}"><button class="linkbtn danger">Odstranit</button></form>` : ''}${u.canEdit ? visibilityControl('recipes', r.id, !!r.hidden, '/recepty' + (o.q ? '?q=' + encodeURIComponent(o.q) : '')) : ''}</div>`).join('') || '<p>Žádné recepty neodpovídají.</p>'}</div>
 ${u.canEdit ? `<details class="card box" style="margin-top:28px"><summary><b>+ Přidat recept</b></summary>
 <form method="post" action="/recepty" class="stack" style="margin-top:14px">
 ${recipeFieldsHtml({}, o.apps, allOils)}

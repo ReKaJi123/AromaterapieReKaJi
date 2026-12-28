@@ -4,6 +4,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const source=require('../data/map.json');
+const canonical=require('../src/catalog');
 test('map client initialization, navigation, search, selection, import and failed save',async()=>{
  class Node {
   constructor(tag='DIV',id=''){this.tagName=tag.toUpperCase();this.id=id;this.dataset={};this.children=[];this.value='';this.hidden=false;this.checked=false;this.disabled=false;this.attributes={};this.classes=new Set();this.classList={add:k=>this.classes.add(k),toggle:(k,on)=>on?this.classes.add(k):this.classes.delete(k)};this._text='';this.innerSelectors=new Map();}
@@ -26,7 +27,7 @@ test('map client initialization, navigation, search, selection, import and faile
   assert(html,'missing section '+section.id);
   if(/^r_/.test(section.id))assert(/class="[^"]*\bstock\b[^"]*"/.test(html),'missing stock '+section.id);
  }
- nodes.get('map-context').textContent=JSON.stringify({selected:['o2'],links:source.links});
+ nodes.get('map-context').textContent=JSON.stringify({selected:['o2'],links:{...canonical.links,c_u_test:'u_test'},catalog:{...source.catalog,c_u_test:['Zkušební olej','Test']},formulas:{...source.formulas,c_r_test:['Zkušební recept',['c_u_test'],'','Jiné']},blocked:[],external:{c_u_test:'/oleje/u_test',c_r_test:'/recepty/r_test'},additional:[['c_u_test','Zkušební olej','Test','Rostlina'],['c_r_test','Zkušební recept','Zkušební olej','Recept']]});
  nodes.get('backup').parentSection=nodes.get('moje');
  const own=[...source.html.matchAll(/data-own="([^"]+)"/g)].map(([,id])=>{const n=new Node('button');n.dataset.own=id;return n;});
  const selectors=new Map();
@@ -41,7 +42,7 @@ test('map client initialization, navigation, search, selection, import and faile
  const context=vm.createContext({document,window:{scrollTo(){}},location:{hash:''},history:{state:null},URLSearchParams,console,fetch:async(url,params)=>{
   assert.equal(url,'/api/mapa/knihovna');assert.equal(params.method,'POST');
   if(reject)return {ok:false};
-  for(const id of params.body.getAll('id')){assert(Object.hasOwn(source.catalog,id));if(params.body.get('selected')==='1')serverStock.add(id);else serverStock.delete(id);}
+  for(const id of params.body.getAll('id')){assert(Object.hasOwn(source.catalog,id)||id==='c_u_test');if(params.body.get('selected')==='1')serverStock.add(id);else serverStock.delete(id);}
   return {ok:true,json:async()=>({ok:true,selected:[...serverStock]})};
  }});
  const code=source.html.match(/<script>const data=([\s\S]*?)<\/script>/);
@@ -64,4 +65,17 @@ test('map client initialization, navigation, search, selection, import and faile
  reject=true;await run("toggleOil('o8',true)");assert(!serverStock.has('o8'));
  assert.match(nodes.get('mapStatus').textContent,/nebylo potvrzeno/);
  assert.equal(run("selected.has('o8')"),false);
+ reject=false;
+ await run("toggleOil('o7',true)");
+ assert.equal(run("choices(selected)[0].includes('r_sije')"),false);
+ await run("toggleOil('o2',true)");
+ assert.equal(run("choices(selected)[0].includes('r_sije')"),true);
+ for(const id of Object.keys(source.catalog))await run('toggleOil('+JSON.stringify(id)+',true)');
+ assert.equal(run('choices(selected)[0].length'),18);
+ assert.equal(run("match('Zkušební recept','Recept')[0][0]"),'c_r_test');
+ await run("toggleOil('c_u_test',true)");
+ assert.equal(run('choices(selected)[0].length'),19);
+ assert(!nodes.get('code').value.includes('c_u_test'));
+
+
 });

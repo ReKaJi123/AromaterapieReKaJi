@@ -1,39 +1,56 @@
 'use strict';
-// Autorský obsah mapy není ve /public. JSON se načítá na serveru a odesílá až po kontrole účtu.
+// Autorský obsah mapy se načítá na serveru až po ověření účtu.
 const map = require('../data/map.json');
+const catalog = require('./catalog');
 const content = require('./content');
-// Mapa EO je dostupná každému přihlášenému účtu (nikoli veřejnosti).
 const allowed = s => !!s && ['admin', 'user'].includes(s.role);
-const has = id => Object.prototype.hasOwnProperty.call(map.catalog, id);
-const key = id => map.links[id] || 'map:' + id;
-const fromLibrary = library => Object.keys(map.catalog).filter(id => library.has(key(id)));
 const readLibrary = async user => {
   const values = await content.get('library', user);
   if (values !== null && !Array.isArray(values)) throw new Error('Neplatná knihovna');
   return new Set(values || []);
 };
-function extras(library, visibleOils) {
-  const visible = new Set(visibleOils.map(o => o.id));
-  return fromLibrary(new Set(library)).filter(id => !visible.has(key(id))).map(id => ({
-    id, name: map.catalog[id][0], latin: map.catalog[id][1]
-  }));
-}
-const oilAnchor = id => Object.keys(map.links).find(m => map.links[m] === id);
+const oilAnchor = catalog.anchor;
 const encode = value => JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
-async function page(s, builtin) {
-  const library = await readLibrary(s.user);
-  const visible = new Set((await content.allOils(builtin)).map(o => o.id));
-  const links = Object.fromEntries(Object.entries(map.links).filter(([, id]) => visible.has(id)));
-  return map.html.replace('__REKAJI_MAP_CONTEXT__', encode({ selected: fromLibrary(library), links }));
-}
-async function update(s, ids, selected) {
-  if (!Array.isArray(ids) || !ids.length || ids.length > Object.keys(map.catalog).length || !ids.every(has) || !['0', '1'].includes(selected)) return null;
-  const library = await readLibrary(s.user);
-  for (const id of new Set(ids)) {
-    if (selected === '1') library.add(key(id));
-    else library.delete(key(id));
+const anchorFor = id => catalog.anchor(id) || 'c_'+id;
+async function context(s,builtin) {
+  const [library,all,visibility,recipes] = await Promise.all([readLibrary(s.user),content.allOils(builtin,true),content.visibility(),content.allRecipes()]);
+  const hidden = new Set(visibility.oils), hiddenRecipes = new Set(visibility.recipes);
+  // U všech uživatelů se výpočet dostupnosti řídí publikovanými oleji.
+  const entries = {...map.catalog}, links={}, external={}, additional=[], blocked=[];
+  for(const o of all) {
+    const a=anchorFor(o.id);
+    entries[a]=[o.name,o.latin||''];
+    if(hidden.has(o.id)){if(o.mapAnchor)blocked.push(a);continue;}
+    links[a]=o.id;
+    if(!o.mapAnchor){external[a]='/oleje/'+encodeURIComponent(o.id);additional.push([a,o.name,o.latin||'','Rostlina']);}
   }
-  await content.put('library', s.user, [...library]);
-  return { ok: true, selected: fromLibrary(library) };
+  const formulas={};
+  for(const r of recipes){
+    const a=r.mapAnchor||'c_'+r.id;
+    if(hiddenRecipes.has(r.id)){if(r.mapAnchor)blocked.push(a);continue;}
+    formulas[a]=[r.title,r.oils.map(x=>anchorFor(x.id)),r.supplies||'',r.method||r.application];
+    if(!r.mapAnchor){external[a]='/recepty/'+encodeURIComponent(r.id);additional.push([a,r.title,r.oils.map(x=>entries[anchorFor(x.id)]?.[0]||'').join(' '),'Recept']);}
+  }
+  return {selected:Object.keys(links).filter(a=>library.has(links[a])), links, catalog:entries, formulas, external, additional, blocked};
 }
-module.exports = { allowed, page, update, extras, oilAnchor };
+async function page(s,builtin) {
+  const ctx=await context(s,builtin);
+  // Skrytý profil/recept neukazujeme ani po přímém otevření fragmentu.
+  let html=map.html;
+  for(const a of ctx.blocked) {
+    html=html.replace(new RegExp('<section id="'+a+'">[\\s\\S]*?<\\/section>'),'<section id="'+a+'"><a class="back" href="#domu">‹ Začátek</a><h2>Položka není právě dostupná</h2><p>Vrať se k ostatním profilům nebo receptům.</p></section>');
+    // Skrytou položku odstraň z přehledového seznamu; kontextové odkazy na odborných kartách zachováme.
+    html=html.replace(new RegExp('<a class="row methodroute" href="#'+a+'">[\\s\\S]*?<\\/a>','g'),'');
+  }
+  return html.replace('__REKAJI_MAP_CONTEXT__', encode(ctx));
+}
+async function update(s, ids, selected, builtin) {
+  if (!Array.isArray(ids) || !ids.length || !['0', '1'].includes(selected)) return null;
+  const [available,library]=await Promise.all([content.allOils(builtin),readLibrary(s.user)]);
+  const links=Object.fromEntries(available.map(o=>[anchorFor(o.id),o.id]));
+  if(ids.length>Object.keys(links).length||!ids.every(id=>Object.hasOwn(links,id)))return null;
+  for(const a of new Set(ids)){if(selected==='1')library.add(links[a]);else library.delete(links[a]);}
+  await content.put('library', s.user, [...library]);
+  return {ok:true,selected:Object.keys(links).filter(a=>library.has(links[a]))};
+}
+module.exports = {allowed,page,update,oilAnchor};

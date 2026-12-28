@@ -66,7 +66,8 @@ const aromaMap = require('./src/map');
 const ecomail = require('./src/ecomail');
 
 const PORT = process.env.PORT || 3000;
-const oils = require('./data/oils.json');
+const catalog = require('./src/catalog');
+const oils = catalog.oils;
 const guides = require('./data/guides.json');
 const safety = require('./data/safety.json');
 
@@ -83,7 +84,7 @@ const fail = k => { const f = fails.get(k); fails.set(k, { n: f && Date.now() - 
 
 const MSG = {
   ok: { approved: 'Účet byl schválen.', created: 'Uživatel byl vytvořen.', deleted: 'Uživatel byl smazán.', updated: 'Heslo bylo změněno.', enabled: 'Uživatel byl aktivován.', disabled: 'Uživatel byl deaktivován.', editor_on: 'Oprávnění bylo uděleno.', editor_off: 'Oprávnění bylo odebráno.', guide_deleted: 'Návod byl odstraněn.', guide_added: 'Návod byl přidán.', safety_added: 'Blok byl přidán.', safety_deleted: 'Blok byl odstraněn.', oil_added: 'Olej byl přidán do katalogu.', oil_deleted: 'Olej byl odstraněn.', hidden: 'Obsah byl skryt.', shown: 'Obsah byl znovu zobrazen.', edited: 'Změny byly uloženy.', reset: 'Obnovena původní verze.' },
-  err: { invalid: 'Neplatný e-mail / jméno nebo heslo (jméno: 3–30 znaků a-z 0-9 . _ -, nebo e-mailová adresa; heslo alespoň 8 znaků).', taken: 'Toto jméno už existuje.', fail: 'Operace se nepodařila, zkus to znovu.', db: 'Uložení do databáze se nepodařilo. Zkus to znovu a pokud chyba trvá, zkontroluj připojení databáze na Vercelu.', missing: 'Tento uživatel neexistuje (možná už byl smazán).', forbidden: 'K této akci nemáš oprávnění.', content_invalid: 'Tento záznam neexistuje (možná už byl odstraněn).' }
+  err: { used: 'Položka je použitá v receptu. Nejdřív uprav recept, nebo ji skryj.', duplicate: 'Tato položka už existuje. Použij stávající kartu.', invalid: 'Neplatný e-mail / jméno nebo heslo (jméno: 3–30 znaků a-z 0-9 . _ -, nebo e-mailová adresa; heslo alespoň 8 znaků).', taken: 'Toto jméno už existuje.', fail: 'Operace se nepodařila, zkus to znovu.', db: 'Uložení do databáze se nepodařilo. Zkus to znovu a pokud chyba trvá, zkontroluj připojení databáze na Vercelu.', missing: 'Tento uživatel neexistuje (možná už byl smazán).', forbidden: 'K této akci nemáš oprávnění.', content_invalid: 'Tento záznam neexistuje (možná už byl odstraněn).' }
 };
 
 // Registrace: 'open' (výchozí, účet je hned aktivní) | 'approval' (schvaluje správce) | 'off'
@@ -271,7 +272,7 @@ async function route(req, res) {
       // Pro zápis z mapy vyžadujeme přímo původ naší stránky, nikoliv jen cookie.
       if (!req.headers.origin) return json(403, { error: 'Zakázáno' });
       try {
-        const result = await aromaMap.update(s, form.getAll('id'), form.get('selected'));
+        const result = await aromaMap.update(s, form.getAll('id'), form.get('selected'), oils);
         return result ? json(200, result) : json(400, { error: 'Neplatný výběr' });
       } catch (e) { console.error('MAP_LIBRARY_WRITE_ERROR', e); return json(503, { error: 'Knihovnu nelze uložit' }); }
     }
@@ -465,10 +466,10 @@ async function route(req, res) {
     const visibility = await content.visibility();
     const q = (url.searchParams.get('q') || '').trim().toLowerCase();
     const all = await content.allOils(oils, s.canEdit);
-    const filtered = all.filter(o => ((o.name || '') + ' ' + (o.latin || '')).toLowerCase().includes(q)).sort((a,b) => Number(visibility.oils.includes(a.id)) - Number(visibility.oils.includes(b.id)));
+    const filtered = all.filter(o => catalog.search(o,q)).sort((a,b) => Number(visibility.oils.includes(a.id)) - Number(visibility.oils.includes(b.id)) || a.name.localeCompare(b.name,'cs'));
     return html(res, views.oils(s, filtered, url.searchParams.get('q') || '', await myLibrary(s), visibility, await content.allOils(oils, true), { ok: MSG.ok[url.searchParams.get('ok')], err: MSG.err[url.searchParams.get('err')] }));
   }
-  if ((m = p.match(/^\/oleje\/(\w+)$/))) { const o = (await content.allOils(oils, s.canEdit)).find(x => x.id === m[1]); return o ? html(res, views.oil(s, o, await myLibrary(s), { ok: MSG.ok[url.searchParams.get('ok')] })) : html(res, views.notFound(s), 404); }
+  if ((m = p.match(/^\/oleje\/(\w+)$/))) { const o = (await content.allOils(oils, s.canEdit)).find(x => x.id === m[1]); return o ? html(res, views.oil(s, o, await myLibrary(s), { ok: MSG.ok[url.searchParams.get('ok')], recipes: (await content.visibleRecipes()).filter(r=>r.oils.some(x=>x.id===o.id)) })) : html(res, views.notFound(s), 404); }
   if (p === '/navody') { const visibility = await content.visibility(); const allGuides = (await content.allGuides(guides)).filter(g => !(visibility.deletedGuides || []).includes(g.id)); const list = (s.canEdit ? allGuides : await content.visibleGuides(guides)).sort((a,b) => Number(visibility.guides.includes(a.id)) - Number(visibility.guides.includes(b.id))); return html(res, views.guides(s, list, visibility, { ok: MSG.ok[url.searchParams.get('ok')], err: MSG.err[url.searchParams.get('err')] })); }
   if ((m = p.match(/^\/navody\/(\w+)$/))) { const visibility = await content.visibility(); const visible = s.canEdit ? (await content.allGuides(guides)).filter(g => !(visibility.deletedGuides || []).includes(g.id)) : await content.visibleGuides(guides); const g = visible.find(x => x.id === m[1]); return g ? html(res, views.guide(s, g, { ok: MSG.ok[url.searchParams.get('ok')] })) : html(res, views.notFound(s), 404); }
   if (p === '/bezpecnost') {

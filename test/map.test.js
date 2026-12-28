@@ -5,6 +5,7 @@ const http = require('node:http');
 const { randomBytes, scryptSync } = require('node:crypto');
 const map = require('../data/map.json');
 const builtin = require('../data/oils.json');
+const canonical=require('../src/catalog');
 
 test('complete map, unique IDs, working internal links, and exact shared oil keys', () => {
   const sectionIds = [...map.html.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]);
@@ -20,6 +21,20 @@ test('complete map, unique IDs, working internal links, and exact shared oil key
   for(const [,anchor] of map.html.matchAll(/href="#([^"]+)"/g)) assert(ids.includes(anchor),anchor);
   assert.deepEqual(Object.values(map.links).sort(),builtin.map(x=>x.id).sort());
   assert(!map.html.includes('localStorage.setItem(storeKey'));
+  assert.equal(canonical.oils.length,66);
+  assert.equal(new Set(canonical.oils.map(o=>o.id)).size,66);
+  assert.equal(canonical.recipes.length,18);
+  assert.equal(new Set(canonical.recipes.map(r=>r.id)).size,18);
+  for(const r of canonical.recipes){
+    assert(r.oils.every(x=>canonical.oils.some(o=>o.id===x.id)));
+    assert(sectionIds.includes(r.mapAnchor));
+    const section=map.html.split('<section id="'+r.mapAnchor+'">')[1].split('</section>')[0];
+    const actual=[...section.matchAll(/class="oilname" href="#([^"]+)"/g)].map(m=>canonical.links[m[1]]);
+    assert.deepEqual(new Set(actual),new Set(r.oils.map(x=>x.id)),r.title);
+
+  }
+  assert.deepEqual(canonical.normalizeLibrary(['map:oa1','MAP_oa1','map:o2','EO001','custom']),['MAP_oa1','EO001','custom']);
+
 });
 
 test('Vercel-mode HTTP, access, shared library, isolation and database failures', async t => {
@@ -118,9 +133,10 @@ test('Vercel-mode HTTP, access, shared library, isolation and database failures'
   assert.deepEqual((await state(b)).selected,[]);
   assert.equal((await save(a,'oa1')).status,200);
   assert.match(await (await get('/knihovna',a)).text(),/\/mapa#oa1/);
-  assert.deepEqual(JSON.parse(db.get('library').get('test_a')),['EO001','map:oa1']);
-  assert.equal((await post('/knihovna',a,{oils:'EO001'})).status,303);
-  assert.deepEqual(new Set(JSON.parse(db.get('library').get('test_a'))),new Set(['EO001','map:oa1']));
+  assert.match(await (await get('/oleje/MAP_oa1',a)).text(),/\/mapa#oa1/);
+  assert.deepEqual(JSON.parse(db.get('library').get('test_a')),['EO001','MAP_oa1']);
+  assert.equal((await post('/knihovna',a,[['oils','EO001'],['oils','MAP_oa1']])).status,303);
+  assert.deepEqual(new Set(JSON.parse(db.get('library').get('test_a'))),new Set(['EO001','MAP_oa1']));
   const bulk=await post('/api/mapa/knihovna',a,[['id','o13'],['id','oberg'],['selected','1']]);
   assert.equal(bulk.status,200);
   assert.deepEqual(new Set((await bulk.json()).selected),new Set(['o2','oa1','o13','oberg']));
@@ -129,6 +145,60 @@ test('Vercel-mode HTTP, access, shared library, isolation and database failures'
   assert.equal((await save(b,'o2')).status,200);
   assert.deepEqual((await state(b)).selected,['o2']);
   assert(!((await state(a)).selected.includes('o2')));
+  // All catalog profiles and recipes are reachable. Legacy selections migrate without duplicates.
+  const list=await (await get('/api/oleje',a)).json();
+  assert.equal(list.length,66);
+  assert.equal(new Set(list.map(o=>o.id)).size,66);
+  const recipesPage=await (await get('/recepty',a)).text();
+  assert.match(recipesPage,/18 receptů/);
+  for (const o of canonical.oils) {
+    const page=await get('/oleje/'+o.id,a);assert.equal(page.status,200,o.id);
+    assert((await page.text()).includes('/mapa#'+o.mapAnchor),o.id);
+  }
+  for(const r of canonical.recipes) {
+    assert(recipesPage.includes('/recepty/'+r.id),r.id);
+    const detail=await get('/recepty/'+r.id,a);
+    assert.equal(detail.status,303);assert.equal(detail.headers.get('location'),'/mapa#'+r.mapAnchor);
+  }
+  db.get('library').set('test_a',JSON.stringify(['map:oa1','MAP_oa1','map:o2','unrelated']));
+  assert.deepEqual(new Set((await state(a)).selected),new Set(['oa1','o2']));
+  assert.match(await (await get('/knihovna',a)).text(),/2 položky/);
+  assert.equal((await save(a,'o7')).status,200);
+  assert(JSON.parse(db.get('library').get('test_a')).includes('unrelated'));
+  assert.match(await (await get('/recepty?filtr=moje',a)).text(),/Na ztuhlá ramena/);
+  const ctx=await state(a);
+  assert(ctx.formulas.r_sije[1].every(id=>ctx.selected.includes(id)));
+  assert.match(await (await get('/oleje/MAP_o7',a)).text(),/Na ztuhlá ramena/);
+  // Hidden oil cannot be selected or satisfy recipes; hidden recipe is removed from both lists.
+  db.set('settings',new Map([['visibility',JSON.stringify({oils:['EO001'],recipes:['MAP_r_bedra']})]]));
+  assert.equal((await (await get('/api/oleje',a)).json()).length,65);
+  assert.equal((await get('/oleje/EO001',a)).status,404);
+  assert.equal((await get('/recepty/MAP_r_bedra',a)).status,404);
+  assert.equal((await save(a,'o2')).status,400);
+  const hidden=await state(a);
+  assert(!hidden.selected.includes('o2'));assert(!hidden.links.o2);
+  assert(hidden.blocked.includes('o2')&&hidden.blocked.includes('r_bedra'));
+  assert(!hidden.formulas.r_bedra);
+  assert(!(await (await get('/recepty?filtr=moje',a)).text()).includes('Na ztuhlá ramena'));
+  db.delete('settings');
+  // New custom oils & recipes are reflected in the map without manually adding them there.
+  const custom={id:'u_test',name:'Zkušební olej',latin:'Test',aroma:'Test',uses:'Test',warnings:'Test',custom:true};
+  db.set('oils',new Map([[custom.id,JSON.stringify(custom)]]));
+  const customRecipe={id:'r_test',title:'Zkušební recept',application:'Jiné',oils:[{id:custom.id}],steps:'Test'};
+  db.set('recipes',new Map([[customRecipe.id,JSON.stringify(customRecipe)]]));
+  const updated=await state(a);
+  assert.equal(updated.links.c_u_test,'u_test');
+  assert.equal(updated.external.c_r_test,'/recepty/r_test');
+  assert.equal((await save(a,'c_u_test')).status,200);
+  assert.match(await (await get('/knihovna',a)).text(),/Zkušební olej/);
+  assert.match(await (await get('/recepty?filtr=moje',a)).text(),/Zkušební recept/);
+  assert((await state(a)).selected.includes('c_u_test'));
+  // All 66 available: every one of the 18 source recipes is reported as stocked.
+  db.get('library').set('test_a',JSON.stringify(canonical.oils.map(o=>o.id)));
+  const allCtx=await state(a);
+  assert.equal(Object.keys(allCtx.formulas).filter(id=>allCtx.formulas[id][1].every(k=>allCtx.selected.includes(k))).length,18);
+  assert.match(await (await get('/recepty?filtr=moje',a)).text(),/18 receptů/);
+  db.get('library').set('test_a',JSON.stringify([]));
   rejectWrites=true;
   assert.equal((await save(a,'o8')).status,503);
   assert(!(await state(a)).selected.includes('o8'));

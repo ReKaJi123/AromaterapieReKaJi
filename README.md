@@ -8,17 +8,21 @@ Výchozí projekt je dodaný archiv „pro chat.zip“. Záložka Mapa EO je pro
 
 - 43 tělesných témat, 62 emočních karet + zkratka Stres, 18 receptů a postupů, 66 profilů rostlin a přípravků.
 - Vstup z rozcestníku a menu, odkazy z katalogu, karet olejů a receptů.
-- Společná osobní knihovna (kolekce Redis `library`). Osm původních katalogových olejů má sdílený identifikátor; dalších 58 profilů může být uloženo pod klíči `map:...` ve stejné knihovně. Recepty mapy se filtrují podle zásob. Záznamy aplikace se nepřepisují a není nutná migrace databáze.
-- Původní samostatná mapa ukládala zásoby do prohlížeče. Pokud máš uložený starý kód RK1, importuj jej v mapě přes Moje domácí aromalékárnička → Mám uložený kód. Výběr se přidá k aktuální knihovně. Žádné automatické přenášení ze zařízení do cizího účtu.
+- Jeden katalog: všech 66 profilů je odvozeno z mapy; zachováno osm původních ID EO001–EO008, zbytek má stabilní ID MAP_… . Zahrnuje i hydroláty, výtažky a další profily, které nejsou nutně éterické oleje.
+- Jedna osobní knihovna (Redis `library`): označení v katalogu i mapě platí pro stejný účet. Staré položky `map:...` se při čtení převedou na společná ID, při běžném uložení se normalizovaný výběr zapíše. Neprovádí se hromadná migrace, neznámé položky zůstanou uložené.
+- Jedna sada 18 původních receptů. Metadata jsou v `data/map.json` a odborný postup zůstává jedinou kartou mapy; záložka Recepty zobrazuje i recepty uložené v Redis. Nově přidané recepty a oleje se promítají i do seznamů mapy. Při výběru receptu se porovnávají ID olejů, ne názvy.
+- Knihovna → Recepty podle mé knihovny; u receptu jsou vidět chybějící oleje, nosné oleje/pomůcky a odkaz na postup. Označené zásoby samy nezaručují vhodnost použití. Původních 47 krátkých cvičení zůstává v mapě (nepřidávají se podruhé jako recepty).
+- Skryté katalogové položky se nepočítají do dostupných zásob, skryté recepty se uživatelům nenabízejí. Původní stav viditelnosti a databáze se nemění. Správce může původní mapové recepty skrývat a zobrazovat, ale jejich odborný postup se upravuje ve zdrojové mapě, nikoli generickým editorem.
+- Původní samostatná mapa ukládala zásoby do prohlížeče. Pokud máš uložený starý kód RK1, importuj jej v mapě přes Moje domácí aromalékárnička → Mám uložený kód. Výběr se přidá k aktuální knihovně. Kód RK1 zálohuje původní profily mapy, nikoli nově přidané vlastní oleje; ty jsou uložené pod účtem. Žádné automatické přenášení ze zařízení do cizího účtu.
 - `data/map.json` obsahuje verzi mapy a vazby na katalog. Uživatelům se poskytuje až po ověření přihlášení. Interní odborné pracovní podklady zůstaly oddělené a nejsou součástí balíčku.
 - **Mapa EO je dostupná všem přihlášeným uživatelům i správcům**, bez dalšího nastavení ve Vercelu. Původní proměnná `MAP_ACCESS` už přístup neovlivňuje. Nepřihlášeným se mapa nezobrazí. Placené členství zatím nebylo implementováno. Mapa je určena pro dospělé, není náhradou zdravotní péče.
 - Mapu nezveřejňuj před autorskou a odbornou kontrolou. Nezávislé nové posouzení odborných zdrojů ani účinnosti receptů nebylo součástí programové integrace.
 
 ### Kontroly
 
-`npm ci` a `npm test`: automatické testy ověřují původní HTTP smoke test, úplnost karet a vnitřních odkazů, JavaScript mapy v testovacím DOM, vyhledávání, navigaci, kód RK1, bezpečnostní stav hledání, ochranu přístupů, viditelnost záložky Mapa EO běžným uživatelům a správci (i v náhledu jako uživatel), izolaci knihoven dvou účtů, obousměrné sdílení s katalogem a neúspěšný zápis. V režimu VERCEL=1 testy používají lokální simulaci REST Upstash Redis s proměnnými KV_REST_API_URL a KV_REST_API_TOKEN (stejné názvy jako integrace na Vercelu), nikoli produkční účet. Žádné testy neposílají e-maily.
+`npm ci` a `npm test`: automatické testy ověřují původní HTTP smoke test, úplnost karet a vnitřních odkazů, JavaScript mapy v testovacím DOM, vyhledávání, navigaci, kód RK1, bezpečnostní stav hledání, ochranu přístupů, viditelnost záložky Mapa EO běžným uživatelům a správci (i v náhledu jako uživatel), izolaci knihoven dvou účtů, obousměrné sdílení s katalogem, normalizaci starého výběru, všech 66 detailů a 18 receptů, jejich dostupnost, viditelnost, nové vlastní záznamy a neúspěšný zápis. V režimu VERCEL=1 testy používají lokální simulaci REST Upstash Redis s proměnnými KV_REST_API_URL a KV_REST_API_TOKEN (stejné názvy jako integrace na Vercelu), nikoli produkční účet. Žádné testy neposílají e-maily.
 
-Testy neověřují skutečné nasazení Vercel, živé přihlášení k GitHubu, skutečnou databázi ani provedení BAT pod Windows. V tomto prostředí chybí spustitelné Chromium; zobrazení a interakce v reálném prohlížeči proto ještě vyžadují kontrolu. Git kroky a úplnost ZIPu jsou kontrolovány lokálně.
+Výchozí živá aplikace byla proklikána v přihlášeném prohlížeči; výsledky jsou v AUDIT.md. Testy nové verze neověřují skutečné nasazení Vercel, živé přihlášení k GitHubu, skutečnou databázi ani provedení BAT pod Windows. V tomto prostředí chybí spustitelné Chromium; zobrazení a interakce v reálném prohlížeči proto ještě vyžadují kontrolu. Git kroky a úplnost ZIPu jsou kontrolovány lokálně.
 
 ## GitHub
 

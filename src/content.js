@@ -3,6 +3,7 @@
 // Upstash Redis (Vercel) nebo lokální soubor (vývoj).
 const fs = require('fs');
 const path = require('path');
+const catalog = require('./catalog');
 
 const URL_ = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
@@ -25,10 +26,13 @@ const needDb = () => { if (process.env.VERCEL) throw new Error('Chybí databáze
 
 // kolekce: 'oils', 'recipes', 'library', 'settings'
 exports.get = async (coll, key) => {
-  if (remote) { const v = await cmd(['HGET', coll, key]); return v ? JSON.parse(v) : null; }
-  needDb(); return (readFile()[coll] || {})[key] || null;
+  let value;
+  if (remote) { const v = await cmd(['HGET', coll, key]); value = v ? JSON.parse(v) : null; }
+  else { needDb(); value = (readFile()[coll] || {})[key] || null; }
+  return coll === 'library' ? catalog.normalizeLibrary(value) : value;
 };
 exports.put = async (coll, key, val) => {
+  if (coll === 'library') val = catalog.normalizeLibrary(val);
   if (remote) return cmd(['HSET', coll, key, JSON.stringify(val)]);
   needDb(); const d = readFile(); d[coll] = d[coll] || {}; d[coll][key] = val; writeFile(d);
 };
@@ -114,4 +118,5 @@ exports.visibleGuides = async guides => {
   const hidden = new Set([...(v.guides || []), ...(v.deletedGuides || [])]);
   return (await exports.allGuides(guides)).filter(g => !hidden.has(g.id));
 };
-exports.visibleRecipes = async () => { const v = await exports.visibility(); const hidden = new Set(v.recipes || []); return (await exports.values('recipes')).filter(r => !hidden.has(r.id)); };
+exports.allRecipes = async () => [...catalog.recipes, ...(await exports.values('recipes'))].map(r=>({...r,oils:r.oils.map(x=>({...x,id:catalog.normalizeId(x.id)}))}));
+exports.visibleRecipes = async () => { const v = await exports.visibility(); const hidden = new Set(v.recipes || []); return (await exports.allRecipes()).filter(r => !hidden.has(r.id)); };
