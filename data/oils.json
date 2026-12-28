@@ -1,0 +1,150 @@
+[
+  {
+    "id": "EO001",
+    "name": "Levandule úzkolistá",
+    "latin": "Lavandula angustifolia",
+    "aroma": "Květinová · bylinná",
+    "icon": "💜",
+    "part": "Kvetoucí vrcholky",
+    "method": "Parní destilace",
+    "constituents": "Linalool, linalyl-acetát (závisí na šarži)",
+    "uses": "Vonné rituály, provonění prostoru a poznávání charakteru vůně.",
+    "warnings": "Může vyvolat kožní podráždění či alergickou reakci. Při citlivosti, u dětí a v těhotenství je potřeba individuální posouzení. Nepoužívej neředěný na pokožku a nepolykej.",
+    "sources": [
+      [
+        "NCCIH – Lavender",
+        "https://www.nccih.nih.gov/health/lavender"
+      ],
+      [
+        "EMA – Lavandulae aetheroleum",
+        "https://www.ema.europa.eu/en/medicines/herbal/lavandulae-aetheroleum"
+      ]
+    ]
+  },
+  {
+    "id": "EO002",
+    "name": "Citron",
+    "latin": "Citrus limon",
+    "aroma": "Citrusová · svěží",
+    "icon": "🍋",
+    "part": "Slupka plodu",
+    "method": "Lisování za studena nebo destilace, podle výrobku",
+    "constituents": "Limonen (podíl závisí na výrobku)",
+    "uses": "Vůně v prostoru a poznávání citrusových tónů.",
+    "warnings": "U oleje lisovaného ze slupky ověř fototoxicitu. Oxidace může zvýšit riziko senzibilizace. Nepoužívej neředěný na pokožku.",
+    "sources": [
+      [
+        "Přehled citrusových silic – PMC",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC6073409/"
+      ]
+    ]
+  },
+  {
+    "id": "EO003",
+    "name": "Pomeranč sladký",
+    "latin": "Citrus sinensis",
+    "aroma": "Sladká · citrusová",
+    "icon": "🍊",
+    "part": "Slupka plodu",
+    "method": "Obvykle lisování za studena",
+    "constituents": "Limonen (podíl se liší)",
+    "uses": "Provonění prostoru a poznávání sladkých citrusových vůní.",
+    "warnings": "Při oxidaci nebo kontaktu s kůží může vzniknout podráždění či senzibilizace. Vždy ověř konkrétní produkt.",
+    "sources": [
+      [
+        "Přehled citrusových silic – PMC",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC6073409/"
+      ]
+    ]
+  },
+  {
+    "id": "EO004",
+    "name": "Máta peprná",
+    "latin": "Mentha × piperita",
+    "aroma": "Mentolová · svěží",
+    "icon": "🌱",
+    "part": "Nadzemní části",
+    "method": "Parní destilace",
+    "constituents": "Mentol, menton (proměnlivý podíl)",
+    "uses": "Poznávání intenzivních mentolových tónů.",
+    "warnings": "Zvláštní opatrnost u malých dětí; mentolové výrobky nepatří na obličej kojenců a malých dětí. Nepoužívej neředěný a nepolykej.",
+    "sources": [
+      [
+        "NCCIH – Peppermint Oil",
+        "https://www.nccih.nih.gov/health/peppermint-oil"
+      ]
+    ]
+  },
+  {
+    "id": "EO005",
+    "name": "Čajovník",
+    "latin": "Melaleuca alternifolia",
+    "aroma": "Bylinná · svěží",
+    "icon": "🍃",
+    "part": "Listy a větévky",
+    "method": "Parní destilace",
+    "constituents": "Terpinen-4-ol a další terpeny",
+    "uses": "Informace o aromatickém profilu a obecné zásady zacházení.",
+    "warnings": "Nepolykat. Možné podráždění a alergická reakce; na zvířata nepoužívat bez odborného doporučení.",
+    "sources": [
+      [
+        "NCCIH – Tea Tree Oil",
+        "https://www.nccih.nih.gov/health/tea-tree-oil"
+      ]
+    ]
+  },
+  {
+    "id": "EO006",
+    "name": "Eukalyptus kulatoplodý",
+    "latin": "Eucalyptus globulus",
+    "aroma": "Kafrová · svěží",
+    "icon": "🌿",
+    "part": "Listy",
+    "method": "Parní destilace",
+    "constituents": "Často vysoký podíl 1,8-cineolu",
+    "uses": "Poznávání výrazné kafrovité vůně.",
+    "warnings": "Zvýšené riziko při nesprávném použití u malých dětí; nepoužívat u obličeje dítěte a nepolykat.",
+    "sources": [
+      [
+        "EMA – Eucalypti aetheroleum",
+        "https://www.ema.europa.eu/en/medicines/herbal/eucalypti-aetheroleum"
+      ]
+    ]
+  },
+  {
+    "id": "EO007",
+    "name": "Rozmarýn lékařský",
+    "latin": "Salvia rosmarinus",
+    "aroma": "Bylinná · dřevitá",
+    "icon": "🌾",
+    "part": "Kvetoucí nadzemní části",
+    "method": "Parní destilace",
+    "constituents": "Výrazně závisí na chemotypu",
+    "uses": "Poznávání bylinných vůní; praktické použití vyžaduje znalost chemotypu.",
+    "warnings": "Ověř chemotyp a produkt. U dětí, těhotných a osob se zdravotními obtížemi je nutná zvýšená opatrnost.",
+    "sources": [
+      [
+        "EMA – Rosmarini aetheroleum",
+        "https://www.ema.europa.eu/en/medicines/herbal/rosmarini-aetheroleum"
+      ]
+    ]
+  },
+  {
+    "id": "EO008",
+    "name": "Bergamot",
+    "latin": "Citrus bergamia",
+    "aroma": "Citrusová · jemně květinová",
+    "icon": "🍈",
+    "part": "Slupka plodu",
+    "method": "Lisování za studena nebo speciálně upravený olej",
+    "constituents": "Limonen, linalyl-acetát aj.",
+    "uses": "Seznámení s citrusově-květinovým aromatickým profilem.",
+    "warnings": "Běžný lisovaný bergamot může být fototoxický. Rozlišuj standardní a FCF variantu; nepoužívej na pokožku bez posouzení konkrétního produktu.",
+    "sources": [
+      [
+        "Přehled citrusových silic – PMC",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC6073409/"
+      ]
+    ]
+  }
+]

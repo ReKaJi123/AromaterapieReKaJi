@@ -1,0 +1,32 @@
+[
+ {
+  "id": "S01",
+  "title": "Neředěné oleje",
+  "text": "Jsou koncentrované; obecně je nenanášej neředěné na kůži."
+ },
+ {
+  "id": "S02",
+  "title": "Děti a těhotenství",
+  "text": "Olej vhodný pro dospělého nemusí být vhodný pro dítě či v těhotenství."
+ },
+ {
+  "id": "S03",
+  "title": "Domácí zvířata",
+  "text": "Některé oleje jsou pro zvířata nebezpečné; poraď se s veterinářem."
+ },
+ {
+  "id": "S04",
+  "title": "Požití",
+  "text": "Éterické oleje nepolykej."
+ },
+ {
+  "id": "S05",
+  "title": "Fototoxicita",
+  "text": "Některé lisované citrusové oleje zvyšují citlivost na UV záření."
+ },
+ {
+  "id": "S06",
+  "title": "Větrání a podráždění",
+  "text": "Při nepohodlí expozici ukonči a dbej na větrání."
+ }
+]

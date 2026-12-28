@@ -1,0 +1,41 @@
+[
+  {
+    "id": "G01",
+    "title": "Jak bezpečně používat difuzér",
+    "category": "Domov",
+    "intro": "Základní pravidla pro jemné provonění prostoru.",
+    "steps": [
+      "Přečti si návod konkrétního difuzéru.",
+      "Vyber produkt vhodný pro difuzi a dodrž instrukce výrobce.",
+      "Vyvětrej prostor; nepoužívej vůni nepřetržitě.",
+      "Při nepohodlí, kašli nebo podráždění používání ukonči."
+    ],
+    "warning": "V domácnosti s dětmi, zvířaty nebo lidmi s dýchacími obtížemi je nutné zvláštní posouzení."
+  },
+  {
+    "id": "G02",
+    "title": "Poznávej vůni jednoho oleje",
+    "category": "Rituály",
+    "intro": "Jednoduché všímavé cvičení bez míchání směsí.",
+    "steps": [
+      "Vyber lahvičku, jejíž přesnou identitu znáš.",
+      "Krátce vnímej vůni z přiměřené vzdálenosti, ne přímo u nosu.",
+      "Zapiš tři slova, kterými bys vůni popsala.",
+      "Poznamenej si vlastní subjektivní dojem a lahvičku bezpečně uzavři."
+    ],
+    "warning": "V případě nepohodlí či podráždění ihned přestaň."
+  },
+  {
+    "id": "G03",
+    "title": "Jak správně skladovat oleje",
+    "category": "Základy",
+    "intro": "Praktická péče o domácí sbírku.",
+    "steps": [
+      "Uchovávej lahvičky těsně uzavřené podle doporučení výrobce.",
+      "Chraň je před teplem, světlem a přístupem dětí a zvířat.",
+      "Zaznamenej datum otevření a údaj o použitelnosti z etikety.",
+      "U změny vůně, barvy nebo kvality se řiď doporučením výrobce."
+    ],
+    "warning": "Aplikace neurčuje univerzální dobu použitelnosti; závisí na výrobku a skladování."
+  }
+]

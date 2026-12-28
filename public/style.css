@@ -1,0 +1,184 @@
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&display=swap");
+
+:root{--bg:#f7f6f0;--card:#fffefa;--sage:#e6ebdf;--green:#344b3d;--text:#304037;--muted:#68736b;--line:#e2e5dd;--note:#f7f3e9;--noteb:#a99a78;--hero1:#e7ecdf;--hero2:#f1efe5;--danger:#b3432f;--logo-filter:none;--card-shadow:none;--hover-glow:none;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121714;--card:#1a211d;--sage:#243029;--green:#a9d4b2;--text:#e8ede6;--muted:#a3aea6;--line:#2c3730;--note:#262419;--noteb:#b8a572;--hero1:#203026;--hero2:#161d19;--danger:#ff9d8a;--logo-filter:invert(1);--card-shadow:0 1px 0 rgba(255,255,255,.035) inset,0 8px 22px rgba(0,0,0,.32);--hover-glow:0 0 0 1px var(--green),0 10px 28px rgba(0,0,0,.45);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121714;--card:#1a211d;--sage:#243029;--green:#a9d4b2;--text:#e8ede6;--muted:#a3aea6;--line:#2c3730;--note:#262419;--noteb:#b8a572;--hero1:#203026;--hero2:#161d19;--danger:#ff9d8a;--logo-filter:invert(1);--card-shadow:0 1px 0 rgba(255,255,255,.035) inset,0 8px 22px rgba(0,0,0,.32);--hover-glow:0 0 0 1px var(--green),0 10px 28px rgba(0,0,0,.45);color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;color:var(--green);line-height:1.15;margin:0}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{max-width:1000px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{display:inline-flex;align-items:center;gap:10px;font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;font-weight:600;letter-spacing:.01em;color:var(--green);text-decoration:none;white-space:nowrap;line-height:1}.logo b{font-weight:500}.brand-mark{width:36px;height:36px;object-fit:contain;display:block;flex:none}
+nav{display:flex;gap:16px;flex-wrap:wrap}
+nav a{color:var(--muted);text-decoration:none;font-size:14px}
+nav a:hover{color:var(--green)}
+main{max-width:1000px;margin:0 auto;padding:0 20px 72px}
+.hero{margin-top:28px;border-radius:22px;padding:56px 32px;background:linear-gradient(120deg,var(--hero1),var(--hero2))}
+.eyebrow{text-transform:uppercase;letter-spacing:.14em;color:var(--muted);font-size:11px;font-weight:800}
+.hero h1{font-size:clamp(34px,6vw,54px);margin:14px 0}
+.hero p{max-width:540px;color:var(--muted);font-size:17px}
+.btn{display:inline-block;margin-top:14px;background:var(--green);color:var(--bg);padding:12px 20px;border-radius:10px;font-weight:700;text-decoration:none}
+section{padding:54px 0 0}
+h2{font-size:32px;margin-bottom:8px}
+.sub{color:var(--muted);max-width:560px;margin:0 0 22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--card-shadow)}
+.card .ic{font-size:38px}
+.oil-img{width:48px;height:48px;object-fit:cover;border-radius:12px;display:block}
+.oil-img-sm{width:24px;height:24px;border-radius:6px;display:inline-block;vertical-align:middle}
+.icon-pick{margin:8px 0}
+.icon-prev{margin:8px 0;min-height:48px}
+.card h3{font-size:21px;margin:8px 0 2px}
+.card i{font-size:13px;color:var(--muted)}
+.tag{display:inline-block;margin:8px 0;background:var(--sage);color:var(--green);border-radius:14px;padding:3px 10px;font-size:12px;font-weight:700}
+details{font-size:14px}
+summary{cursor:pointer;color:var(--green);font-weight:700}
+details p{margin:8px 0 0;color:var(--muted)}
+.guides{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.guides ol{padding-left:20px;margin:10px 0}
+.note{padding:14px;border-radius:13px;background:var(--note);border-left:3px solid var(--noteb);font-size:14px}
+.safe{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.safe h3{font-size:20px;margin-bottom:6px}.safe p{margin:0;font-size:14px;color:var(--muted)}
+footer{max-width:1000px;margin:60px auto 0;padding:24px 20px 30px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+
+.search{width:100%;max-width:420px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);color:var(--text);font:inherit}
+.sform{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.sform button{border:0;cursor:pointer;font:inherit}
+.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.back{display:inline-block;margin-top:24px;color:var(--green)}.card a.more{color:var(--green);font-weight:700;font-size:14px;text-decoration:none}
+.page{padding-top:36px}.page h1{font-size:40px;margin-bottom:10px}.box{margin:20px 0}
+.inl{display:inline;margin:0}.who{color:var(--muted);font-size:14px}
+.linkbtn{background:none;border:0;color:var(--green);cursor:pointer;font:inherit;font-size:14px;text-decoration:underline;padding:0}
+.linkbtn.danger{color:var(--danger)}
+.stack{display:grid;gap:14px}.stack label{display:grid;gap:6px;font-size:14px;color:var(--muted)}
+.loginbox{max-width:420px;margin:0 auto}.minor{font-size:12px;color:var(--muted)}
+.chk,.stack label.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text)}
+.chk.card{padding:10px 12px;border-radius:12px}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.search.wide{max-width:none}
+textarea.search{min-height:90px;resize:vertical}textarea.search.big{min-height:180px}
+select.search{width:auto}
+.badge{display:inline-block;border-radius:14px;padding:3px 10px;font-size:12px;font-weight:700;margin:6px 0}
+.badge.ok{background:var(--sage);color:var(--green)}
+.badge.warn{background:var(--note);color:var(--text);border:1px solid var(--noteb)}
+summary b{color:var(--green)}
+.hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.tile{display:block;text-decoration:none;color:var(--text);padding:24px 20px;transition:transform .12s,border-color .12s}
+.tile:hover,.tile:focus-visible{transform:translateY(-2px);border-color:var(--green)}
+.tile .ic{font-size:40px;display:block}
+.tile h3{font-size:22px;margin:10px 0 4px}
+.libbtn{border:1px solid var(--green);background:transparent;color:var(--green);border-radius:10px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin-top:10px}
+.libbtn.on{background:var(--green);color:var(--bg)}
+.card .inl{display:block}
+
+footer a{color:var(--green);text-decoration:none;font-weight:600}
+footer a:hover{text-decoration:underline}
+footer div{margin:4px 0}
+.contact-card h2{font-size:28px;margin-bottom:14px}.contact-card p{margin:8px 0;color:var(--muted)}.contact-card b{color:var(--text)}
+
+/* ---- tmavý režim a čitelnost ---- */
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{min-height:100vh}
+a{color:var(--green)}
+input,select,textarea,button{accent-color:var(--green)}
+::placeholder{color:var(--muted);opacity:.85}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.theme-btn{flex:none;width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:18px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.theme-btn:hover,.theme-btn:focus-visible{border-color:var(--green)}
+.bar nav{margin-left:auto}
+.news-banner{flex:none;display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:999px;background:var(--green);color:var(--bg);font-size:14px;font-weight:600;text-decoration:none;letter-spacing:.02em;white-space:nowrap}
+.news-banner:hover,.news-banner:focus-visible{filter:brightness(1.08)}
+.card,.tag,.badge,.note,.search{transition:background-color .15s,border-color .15s,color .15s}
+.search{font-size:16px}
+.btn,.libbtn,.linkbtn,.theme-btn,nav a{-webkit-tap-highlight-color:transparent}
+.bar nav a{padding:6px 0}
+
+/* ---- mobil ---- */
+@media (max-width:760px){
+  .bar{padding:10px 14px;gap:8px 10px}
+  .logo{font-size:21px;gap:8px}
+  .brand-mark{width:30px;height:30px}
+  .news-banner{margin-left:auto;order:2;height:36px;padding:0 14px}
+  .theme-btn{order:2}
+  .bar nav{order:3;flex-basis:100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .bar nav::-webkit-scrollbar{display:none}
+  .bar nav a,.bar nav form{flex:none;white-space:nowrap}
+  .bar nav a{padding:8px 14px;border-radius:999px;background:var(--sage);color:var(--text);font-size:14px;border:1px solid var(--line)}
+  .bar nav form{display:flex;align-items:center;gap:8px;padding:0 4px}
+  main{padding:0 14px 56px}
+  .hero{margin-top:16px;padding:30px 20px;border-radius:18px}
+  .hero p{font-size:16px}
+  .page{padding-top:24px}
+  .page h1{font-size:32px}
+  h2{font-size:28px}
+  .hub{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .tile{padding:18px 14px}
+  .tile .ic{font-size:34px}
+  .tile h3{font-size:20px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+  .guides,.safe{grid-template-columns:1fr}
+  .checks{grid-template-columns:1fr}
+  .row{flex-wrap:wrap}
+  .sform{flex-direction:column;align-items:stretch}
+  .sform .search,.sform select.search{max-width:none;width:100%}
+  .sform .btn{width:100%;text-align:center}
+  .btn{padding:13px 20px}
+  .libbtn{padding:9px 14px;font-size:14px}
+  .linkbtn{padding:6px 2px;font-size:15px}
+  footer{padding:20px 14px 28px;margin-top:40px}
+}
+@media (max-width:380px){
+  .hub{grid-template-columns:1fr}
+  .logo span{font-size:19px}
+}
+.consent{align-items:flex-start;font-size:13px;color:var(--muted);line-height:1.45}
+.consent input{margin-top:3px;flex:none}
+
+
+/* Správa viditelnosti přímo na kartách obsahu */
+.content-card{position:relative;transition:opacity .18s,filter .18s,background-color .18s,border-color .18s}
+.content-card.is-hidden{background:color-mix(in srgb,var(--bg) 72%,var(--muted));border-style:dashed;border-color:var(--muted);filter:grayscale(.88);opacity:.66}
+.content-card.is-hidden:after{content:"SKRYTO";position:absolute;top:12px;right:54px;padding:3px 8px;border-radius:20px;background:var(--line);color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.08em}
+.visibility-form{display:inline-flex!important;align-items:center;margin:10px 0 0 8px}
+.visibility-btn{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;background:var(--sage);color:var(--green);font-size:19px;line-height:1;cursor:pointer;transition:transform .15s,background .15s,border-color .15s}
+.visibility-btn:hover,.visibility-btn:focus-visible{transform:scale(1.08);border-color:var(--green);outline:2px solid transparent}
+.content-card.is-hidden .visibility-btn{background:var(--card);color:var(--muted)}
+
+/* Tlačítko „Do knihovny“ na kartě oleje: pravý horní roh */
+.content-card.has-lib .libbtn{position:absolute;top:14px;right:14px;margin-top:0;z-index:1}
+.content-card.has-lib.is-hidden:after{top:54px;right:14px}
+@media (max-width:600px){
+  .content-card.has-lib .libbtn{top:10px;right:10px;padding:5px 8px;font-size:11.5px;border-radius:8px}
+  .content-card.has-lib .ic{font-size:30px;line-height:1.2}
+  .content-card.has-lib .oil-img{width:40px;height:40px}
+  .content-card.has-lib.is-hidden:after{top:44px;right:10px}
+}
+@media (max-width:420px){
+  .content-card.has-lib{padding-top:46px}
+  .content-card.has-lib .libbtn{top:10px}
+  .content-card.has-lib.is-hidden:after{top:auto;bottom:14px;right:14px}
+}
+
+/* Přepínač pohledu správce */
+.viewbtn{font:inherit;font-size:13px;cursor:pointer;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--green)}
+.viewbtn:hover,.viewbtn:focus-visible{border-color:var(--green)}
+.viewbtn.on{background:var(--note);border-color:var(--noteb);color:var(--text)}
+.preview-bar{background:var(--note);border-bottom:1px solid var(--noteb);color:var(--text);font-size:13px;text-align:center;padding:6px 20px}
+
+/* Lišta o cookies (výrazná, přes spodní část obrazovky) */
+.cookie-bar{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:50;max-width:920px;margin:0 auto;display:flex;align-items:center;gap:24px;background:var(--card);border:2px solid var(--green);border-radius:18px;padding:24px 28px;box-shadow:0 0 0 100vmax rgba(0,0,0,.35),0 12px 40px rgba(0,0,0,.35);font-size:17px;line-height:1.55}
+.cookie-bar[hidden]{display:none}
+.cookie-bar p{margin:0;color:var(--text)}
+.cookie-bar a{color:var(--green);font-weight:600}
+.cookie-bar .btn{margin:0;border:0;cursor:pointer;font:inherit;font-size:17px;font-weight:700;white-space:nowrap;padding:14px 28px;border-radius:12px}
+.cookie-actions{display:flex;gap:12px;flex:none}
+.cookie-bar .btn.ghost{background:transparent;color:var(--green);border:2px solid var(--green)}
+@media(max-width:640px){.cookie-bar{flex-direction:column;align-items:stretch;gap:16px;padding:20px;font-size:16px}.cookie-actions{flex-direction:column}.cookie-actions .btn,.cookie-bar>.btn{width:100%}}
+
+/* ---- ikonka motýlka a doladění tmavého režimu ---- */
+.brand-mark{filter:var(--logo-filter)}
+.tile:hover,.tile:focus-visible{box-shadow:var(--hover-glow)}
+header{backdrop-filter:saturate(1.2)}
+::selection{background:var(--green);color:var(--bg)}

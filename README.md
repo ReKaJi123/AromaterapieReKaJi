@@ -8,10 +8,10 @@ Cílový repozitář: https://github.com/ReKaJi123/AromaterapieReKaJi
 
 Doporučená viditelnost repozitáře: **Private**. Kód a výchozí odborný obsah jsou součástí projektu ReKaJi.
 
-1. Rozbal ZIP. V kořeni repozitáře musí být přímo `package.json`, `app.js`, `server.ts`, `src/`, `data/` a `public/` (nikoli další vnořená složka).
-2. Pokud je repozitář prázdný, spusť ve Windows `git-setup.bat`. Skript nastaví nový origin, vytvoří commit a nahraje větev `main`. Vyžaduje Git a přihlášení k GitHubu. Alternativně nahraj rozbalené soubory přes GitHub.
-3. Pokud v repozitáři již existuje větev `main`, nejprve ji naklonuj (`git clone https://github.com/ReKaJi123/AromaterapieReKaJi.git`). Potom zkopíruj soubory z tohoto balíčku do naklonované složky, zkontroluj `git status` a prohlédni změny. Teprve poté commit a push. Neslučuj nesouvisející historie ani nepoužívej force push.
-4. Pro další změny můžeš použít `git-pull.bat` a `git-push.bat` (oba kontrolují cílový origin).
+1. Rozbal celý ZIP do běžné složky ve Windows.
+2. Pokud repozitář už obsahuje větev `main` (současný stav), spusť přímo z rozbalené složky opravený `git-push.bat`. Vytvoří samostatný klon a přenese do něj soubory ze ZIPu. Pokud se některé liší od GitHubu, vypíše je a zeptá se, zda použít verzi ze ZIPu (A), nebo ponechat verzi z GitHubu a přidat jen nové soubory (N). Před nahráním požádá o potvrzení. Historie GitHubu zůstává zachovaná.
+3. Poté pracuj v nové složce `AromaterapieReKaJi-pracovni` (případně s číselnou příponou), jejíž cestu skript vypíše. Z ní můžeš používat `git-pull.bat` a `git-push.bat`.
+4. `git-setup.bat` je pouze pro dosud prázdný repozitář. Nyní jej nepoužívej. Všechny skripty vyžadují Git pro Windows a přihlášení k účtu s právem zápisu.
 
 Na GitHub patří pouze vzor `.env.example`. Skutečná hesla, tokeny, lokální databáze a výstupy logů nepatří do historie. Existující produkční databáze není součástí tohoto ZIPu.
 
