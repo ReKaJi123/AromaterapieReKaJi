@@ -2,7 +2,8 @@
 // Autorský obsah mapy není ve /public. JSON se načítá na serveru a odesílá až po kontrole účtu.
 const map = require('../data/map.json');
 const content = require('./content');
-const allowed = s => !!s && (s.role === 'admin' || process.env.MAP_ACCESS === 'members');
+// Mapa EO je dostupná každému přihlášenému účtu (nikoli veřejnosti).
+const allowed = s => !!s && ['admin', 'user'].includes(s.role);
 const has = id => Object.prototype.hasOwnProperty.call(map.catalog, id);
 const key = id => map.links[id] || 'map:' + id;
 const fromLibrary = library => Object.keys(map.catalog).filter(id => library.has(key(id)));
@@ -23,9 +24,7 @@ async function page(s, builtin) {
   const library = await readLibrary(s.user);
   const visible = new Set((await content.allOils(builtin)).map(o => o.id));
   const links = Object.fromEntries(Object.entries(map.links).filter(([, id]) => visible.has(id)));
-  return map.html.replace('<!-- MAP_REVIEW -->', s.role === 'admin' && process.env.MAP_ACCESS !== 'members'
-    ? '<div class="map-review">Pracovní verze pro autorskou kontrolu. Zatím viditelná jen správci.</div>'
-    : '').replace('__REKAJI_MAP_CONTEXT__', encode({ selected: fromLibrary(library), links }));
+  return map.html.replace('__REKAJI_MAP_CONTEXT__', encode({ selected: fromLibrary(library), links }));
 }
 async function update(s, ids, selected) {
   if (!Array.isArray(ids) || !ids.length || ids.length > Object.keys(map.catalog).length || !ids.every(has) || !['0', '1'].includes(selected)) return null;

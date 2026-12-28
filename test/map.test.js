@@ -51,7 +51,10 @@ test('Vercel-mode HTTP, access, shared library, isolation and database failures'
   async function listen(server){await new Promise(r=>server.listen(0,'127.0.0.1',r));return 'http://127.0.0.1:'+server.address().port;}
   const dbUrl=await listen(mock);
   t.after(()=>mock.close());
-  Object.assign(process.env,{VERCEL:'1',SESSION_SECRET:randomBytes(32).toString('hex'),ADMIN_USERS:'renata',ADMIN_RENATA_PASSWORD:password,UPSTASH_REDIS_REST_URL:dbUrl,UPSTASH_REDIS_REST_TOKEN:token,REGISTRATION_MODE:'off',MAP_ACCESS:'admin',GA_MEASUREMENT_ID:'',ECOMAIL_API_KEY:'',ECOMAIL_LIST_ID:''});
+  // Stejné názvy proměnných jako v reálné integraci Vercel Marketplace.
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  Object.assign(process.env,{VERCEL:'1',SESSION_SECRET:randomBytes(32).toString('hex'),ADMIN_USERS:'renata',ADMIN_RENATA_PASSWORD:password,KV_REST_API_URL:dbUrl,KV_REST_API_TOKEN:token,REGISTRATION_MODE:'off',MAP_ACCESS:'admin',GA_MEASUREMENT_ID:'',ECOMAIL_API_KEY:'',ECOMAIL_LIST_ID:''});
   const server=http.createServer(require('../app'));
   const base=await listen(server);t.after(()=>server.close());
   const get=(route,cookie)=>fetch(base+route,{redirect:'manual',headers:cookie?{Cookie:cookie}:{}});
@@ -72,16 +75,30 @@ test('Vercel-mode HTTP, access, shared library, isolation and database failures'
   assert.equal((await save(null,'o2')).status,401);
   assert.equal((await get('/data/map.json')).status,303);
   const admin=await login('renata'),a=await login('test_a'),b=await login('test_b');
-  assert.equal((await get('/mapa',a)).status,404);
-  assert.equal((await save(a,'o2')).status,403);
-  assert.equal((await get('/mapa',admin)).status,200);
-  assert.equal((await get('/mapa',admin+'; viewas=user')).status,404);
   assert.equal((await get('/data/map.json',admin)).status,404);
-  assert.match(await (await get('/oleje/EO001',admin)).text(),/\/mapa#o2/);
-  process.env.MAP_ACCESS='members';
-  for(const c of [a,b]) assert.deepEqual((await state(c)).selected,[]);
+  assert.equal((await get('/data/map.json',a)).status,404);
+  db.set('profile', new Map(['renata','test_a','test_b'].map(u=>[u,JSON.stringify({callName:u})])));
+  const preview=admin+'; viewas=user';
+  for(const c of [admin,a,b,preview]) {
+    const home=await get('/',c);
+    assert.equal(home.status,200);
+    const markup=await home.text();
+    assert.match(markup,/<a href="\/mapa">Mapa EO<\/a>/);
+    assert.match(markup,/<h3>Mapa EO<\/h3>/);
+    assert.deepEqual((await state(c)).selected,[]);
+    const page=await (await get('/mapa',c)).text();
+    assert.match(page,/Mapa EO · Domů/);
+    assert.doesNotMatch(page,/Zatím viditelná jen správci/);
+    assert.match(await (await get('/oleje/EO001',c)).text(),/\/mapa#o2/);
+  }
+  assert.doesNotMatch(await (await get('/login')).text(),/<a href="\/mapa">Mapa EO<\/a>/);
+  assert.doesNotMatch(await (await get('/',preview)).text(),/<a href="\/admin">/);
+  delete process.env.MAP_ACCESS;
+  assert.equal((await get('/mapa',a)).status,200);
   for(const route of ['/oleje','/navody','/recepty','/bezpecnost','/knihovna','/ucet','/kontakt']){
-    assert.equal((await get(route,a)).status,200,route);
+    const response=await get(route,a);
+    assert.equal(response.status,200,route);
+    assert.match(await response.text(),/<a href="\/mapa">Mapa EO<\/a>/,route);
   }
   assert.equal((await post('/api/mapa/knihovna',a,{id:'o2',selected:'1'},'https://example.test')).status,403);
   assert.equal((await post('/api/mapa/knihovna',a,{id:'o2',selected:'1'},'')).status,403);
@@ -110,5 +127,9 @@ test('Vercel-mode HTTP, access, shared library, isolation and database failures'
   assert.equal((await get('/api/mapa/knihovna',a)).status,405);
   assert.equal((await get('/admin',a)).status,404);
   assert.equal((await get('/admin',admin)).status,200);
+  const record=JSON.parse(db.get('users').get('test_b'));
+  db.get('users').set('test_b',JSON.stringify({...record,active:false}));
+  assert.equal((await get('/mapa',b)).status,303);
+  assert.equal((await save(b,'o2')).status,401);
   assert.equal((await post('/logout',a,{})).status,303);
 });
